@@ -293,6 +293,25 @@
   .rice-h small{font-weight:600;color:var(--text-faint);}
   .rice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
   .opt.rice.sold .opt-name{color:var(--danger);font-weight:800;text-decoration:none!important;}
+  .gram-in{background:rgba(126,182,230,.08);border-color:rgba(126,182,230,.45);}
+  .gram-in .rice-h{color:#A9D0F2;}
+  .gram-chips{display:flex;flex-wrap:wrap;gap:8px;}
+  .gram-chip{position:relative;flex:1 1 72px;display:flex;align-items:center;justify-content:center;min-height:44px;padding:6px 12px;border-radius:13px;cursor:pointer;
+    border:1px solid var(--glass-border);background:rgba(5,6,8,.45);font-weight:800;font-size:15px;color:var(--text);transition:border-color .2s, background .2s, transform .15s;}
+  .gram-chip input{position:absolute;inset:0;opacity:0;margin:0;pointer-events:none;}
+  .gram-chip.sel,.gram-chip:has(input:checked){border-color:var(--gold);background:var(--gold-soft);color:var(--gold-2);box-shadow:0 0 0 3px rgba(212,175,55,.12);}
+  .gram-chip:active{transform:scale(.96);}
+  .opt.none-opt .opt-name{color:var(--text-dim);font-weight:700;}
+  .adm-tag.meat{background:rgba(232,112,93,.14);border-color:rgba(232,112,93,.5);color:#F2A493;}
+  .gram-edit{flex:none;white-space:nowrap;}
+  .ge-list{display:flex;flex-wrap:wrap;gap:8px;min-height:36px;}
+  .ge-chip{display:inline-flex;align-items:center;gap:4px;padding:4px 4px 4px 12px;border-radius:99px;background:var(--gold-soft);border:1px solid rgba(212,175,55,.55);color:var(--gold-2);}
+  .ge-chip b{font-size:14px;margin-right:4px;}
+  .ge-chip button{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:var(--text);font-size:15px;padding:0;cursor:pointer;}
+  .ge-chip button:disabled{opacity:.3;}
+  .ge-chip button svg{width:12px;height:12px;}
+  .ge-quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+  .ge-quick .pill{cursor:pointer;}
   .bowl-tag{display:inline-flex;align-items:center;gap:4px;margin-top:6px;font-size:11px;font-weight:800;letter-spacing:.04em;color:var(--gold);}
   .stepper{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:13px;background:rgba(5,6,8,.5);
     border:1px solid rgba(212,175,55,.35);animation:pop .3s var(--ease);}
@@ -1216,16 +1235,26 @@ const DEFAULT_GARNISH = ['Mısır','Salatalık Turşusu','Jalapeno Turşusu','Be
 const DEFAULT_BASE = ['Tereyağlı Pilav','İtalyan Makarna','Taze Yeşillik / Akdeniz Salata'];
 const DEFAULT_MEZE = ['Haydari','Şakşuka','Atom','Humus'];
 const DEFAULT_SAUCE = ['Burger Sos','Ranch Sos','Sarımsaklı Mayonez','Barbekü Sos'];
-const OPT_PREFIX = { base:'bs', chicken:'ch', garnish:'gr', meze:'mz', sauce:'sc', riceType:'rt' };
+const OPT_PREFIX = { base:'bs', chicken:'ch', garnish:'gr', meze:'mz', sauce:'sc', riceType:'rt', meat:'mt' };
 const DEFAULT_RICE = ['Basmati','Baldo'];
+const DEFAULT_MEAT = ['Köfte'];
+/* Gramaj seçenekleri: taban (pilav / makarna / yeşillik), tavuk ve et çeşitlerinin her birinde ayrı liste (o.grams) */
+const GRAM_GROUPS = ['base','chicken','meat'];
+const DEFAULT_GRAMS = { base:['100g','200g','300g'], chicken:['100g','150g','200g'], meat:['100g','150g','200g'] };
+function withGrams(list, g, init){ return toList(list).filter(Boolean).map(o=>Object.assign({}, o, { grams: o.grams ? toList(o.grams).filter(Boolean) : (init ? [] : DEFAULT_GRAMS[g].slice()) })); }
 const PILAV_CAT_NAME = 'Soslu / Özel Tavuk Pilavlar';
 const PRICE_DEFAULTS = { freeGarnish:3, extraGarnishPrice:10, freeMeze:1, extraMezePrice:15, freeSauce:1, extraSaucePrice:10 };
 const mkOpts = (p, list) => list.map((name,i)=>({ id: p+'_'+(i+1), name, available:true }));
 function defaultOptions(){
-  return Object.assign({ maxGarnish:6, base: mkOpts('bs', DEFAULT_BASE), chicken: mkOpts('ch', DEFAULT_CHICKEN), garnish: mkOpts('gr', DEFAULT_GARNISH), meze: mkOpts('mz', DEFAULT_MEZE), sauce: mkOpts('sc', DEFAULT_SAUCE), riceType: mkOpts('rt', DEFAULT_RICE), riceTypeInit:true }, PRICE_DEFAULTS);
+  return Object.assign({ maxGarnish:6, base: mkOpts('bs', DEFAULT_BASE), chicken: mkOpts('ch', DEFAULT_CHICKEN), garnish: mkOpts('gr', DEFAULT_GARNISH), meze: mkOpts('mz', DEFAULT_MEZE), sauce: mkOpts('sc', DEFAULT_SAUCE), riceType: mkOpts('rt', DEFAULT_RICE), riceTypeInit:true, meat: withGrams(mkOpts('mt', DEFAULT_MEAT), 'meat'), meatInit:true, gramsInit:true }, PRICE_DEFAULTS, { base: withGrams(mkOpts('bs', DEFAULT_BASE), 'base'), chicken: withGrams(mkOpts('ch', DEFAULT_CHICKEN), 'chicken') });
 }
 function normOptions(v){
   if(!v) return defaultOptions();
+  const o = normOptions0(v);
+  o.base = withGrams(o.base, 'base', o._gramFix); o.chicken = withGrams(o.chicken, 'chicken', o._gramFix); delete o._gramFix;
+  return o;
+}
+function normOptions0(v){
   return { maxGarnish: Math.max(1, Math.min(8, Number(v.maxGarnish)||4)),
     base: v.base ? toList(v.base) : mkOpts('bs', DEFAULT_BASE),   // eski veritabanında yoksa varsayılan tabanlar
     chicken: toList(v.chicken), garnish: toList(v.garnish),
@@ -1237,7 +1266,10 @@ function normOptions(v){
     sauce: v.sauce ? toList(v.sauce) : (v.extraSaucePrice!=null ? [] : mkOpts('sc', DEFAULT_SAUCE)),
     freeSauce: numOr(v.freeSauce, PRICE_DEFAULTS.freeSauce), extraSaucePrice: numOr(v.extraSaucePrice, PRICE_DEFAULTS.extraSaucePrice),
     // pilav türleri (Basmati / Baldo): hiç kurulmamışsa varsayılanlar; yönetici hepsini sildiyse boş kalır
-    riceType: v.riceType ? toList(v.riceType) : (v.riceTypeInit ? [] : mkOpts('rt', DEFAULT_RICE)), riceTypeInit: true };
+    riceType: v.riceType ? toList(v.riceType) : (v.riceTypeInit ? [] : mkOpts('rt', DEFAULT_RICE)), riceTypeInit: true,
+    // et çeşitleri (Köfte vb.): hiç kurulmamışsa varsayılan; yönetici hepsini sildiyse boş kalır
+    meat: withGrams(v.meat ? toList(v.meat) : (v.meatInit ? [] : mkOpts('mt', DEFAULT_MEAT)), 'meat', !!v.gramsInit), meatInit: true, gramsInit: true,
+    _gramFix: !!v.gramsInit };
 }
 function numOr(x, d){ const n = Number(x); return (x===undefined || x===null || x==='' || !isFinite(n) || n<0) ? d : n; }
 /* Dinamik ekstra ücret: ücretsiz kotayı aşan her garnitür / meze için ek tutar */
@@ -1262,6 +1294,10 @@ function riceTypes(){ return toList((state.options||{}).riceType).filter(Boolean
 function riceAvail(){ return riceTypes().filter(r=>r.available!==false); }
 function riceBlocked(o){ return isRiceBase(o) && riceTypes().length>0 && !riceAvail().length; }   // ikisi de tükendi → Pilav tükendi
 function pickRice(id){ const r = optById('riceType', id); return (r && r.available!==false) ? r : (riceAvail()[0] || null); }
+function gramsOf(o){ return o ? toList(o.grams).filter(Boolean) : []; }
+function pickGram(o, cur){ const g = gramsOf(o); return g.includes(cur) ? cur : (g[0] || ''); }
+function withG(name, gram){ return gram ? name + ' · ' + gram : name; }
+function baseSorted(){ const b = toList(state.options.base); return b.filter(isRiceBase).concat(b.filter(o=>!isRiceBase(o))); }   // Pilav her zaman ilk sırada
 function isPilav(it){ return !!(it && it.isPilav===true); }   // Soslu / Özel Tavuk Pilav: tavuk + sos seçimi
 function isBowl(it){ if(!it || isPilav(it)) return false; if(typeof it.isBowl==='boolean') return it.isBowl; return /bowl/i.test(it.name||''); }
 function hasBuilder(it){ return isBowl(it) || isPilav(it); }
@@ -1297,13 +1333,13 @@ function optsText(o){
   const g = toList(o.garnish);
   const m = toList(o.meze), xg = Number(o.extraGarnish)||0, xm = Number(o.extraMeze)||0;
   const sc = toList(o.sauce), xs = Number(o.extraSauce)||0;
-  return [o.base? baseIcon(o.base)+' Taban: '+o.base : '', o.chicken? '🍗 Tavuk: '+o.chicken : '',
+  return [o.base? baseIcon(o.base)+' Taban: '+o.base : '', o.chicken? '🍗 Tavuk: '+o.chicken : '', o.meat? '🥩 Et: '+o.meat : '',
     g.length? 'Garnitür: '+g.join(', ')+(xg? ' (+'+fmtPrice(xg)+' Ekstra)' : '') : '',
     m.length? '🧆 Meze: '+m.join(', ')+(xm? ' (+'+fmtPrice(xm)+' Ekstra)' : '') : '',
     sc.length? '🥫 Sos: '+sc.join(', ')+(xs? ' (+'+fmtPrice(xs)+' Ekstra)' : '') : ''].filter(Boolean).join(' · ');
 }
 /* Sepet satır anahtarı: aynı Bowl farklı seçimlerle ayrı satır olur */
-function lineKey(itemId, o){ return o ? itemId+'|'+(o.baseId? o.baseId+(o.riceId? ':'+o.riceId : '')+'|' : '')+(o.chickenId||'')+'|'+(o.garnishIds||[]).slice().sort().join(',')+((o.mezeIds||[]).length? '|'+o.mezeIds.slice().sort().join(',') : '')+((o.sauceIds||[]).length? '|s:'+o.sauceIds.slice().sort().join(',') : '')+(o.customName? '|n:'+o.customName.toLocaleLowerCase('tr-TR') : '') : itemId; }
+function lineKey(itemId, o){ return o ? itemId+'|'+(o.baseId? o.baseId+(o.riceId? ':'+o.riceId : '')+(o.baseGram? '@'+o.baseGram : '')+'|' : '')+(o.chickenId||'')+(o.chickenGram? '@'+o.chickenGram : '')+(o.meatId? '|e:'+o.meatId+(o.meatGram? '@'+o.meatGram : '') : '')+'|'+(o.garnishIds||[]).slice().sort().join(',')+((o.mezeIds||[]).length? '|'+o.mezeIds.slice().sort().join(',') : '')+((o.sauceIds||[]).length? '|s:'+o.sauceIds.slice().sort().join(',') : '')+(o.customName? '|n:'+o.customName.toLocaleLowerCase('tr-TR') : '') : itemId; }
 function cleanBoxName(v){ return String(v||'').replace(/[\u0000-\u001f<>]/g,'').replace(/\s+/g,' ').trim().slice(0,30); }
 function boxNameUpper(v){ return cleanBoxName(v).toLocaleUpperCase('tr-TR'); }
 function lineItemId(key, c){ return (c && c.itemId) || String(key).split('|')[0]; }
@@ -1361,7 +1397,7 @@ function initFirebase(){
   try{
     const app = firebase.apps.length? firebase.app() : firebase.initializeApp(FIREBASE_CONFIG);
     fbRef = app.database().ref(DB_PATH);
-    const loaded = {}; let settingsMissing = false, optionsMissing = false, baseMissing = false, mezeMissing = false, sauceMissing = false, riceMissing = false;
+    const loaded = {}; let settingsMissing = false, optionsMissing = false, baseMissing = false, mezeMissing = false, sauceMissing = false, riceMissing = false, gramMissing = false;
     PUBLIC_KEYS.forEach(k=>{
       fbRef.child(k).on('value', snap=>{
         const v = snap.val();
@@ -1374,6 +1410,7 @@ function initFirebase(){
           if(v && !loaded.options && v.extraMezePrice==null) mezeMissing = true;
           if(v && !loaded.options && v.extraSaucePrice==null) sauceMissing = true;
           if(v && !loaded.options && !v.riceTypeInit) riceMissing = true;
+          if(v && !loaded.options && !v.gramsInit) gramMissing = true;
           state.options = normOptions(v);
         } else {
           state[k] = toList(v);
@@ -1395,6 +1432,7 @@ function initFirebase(){
               const o = state.options; if(o.maxGarnish <= o.freeGarnish + 1) o.maxGarnish = 6;
               fbRef.child('options').update({ meze:o.meze, maxGarnish:o.maxGarnish, freeGarnish:o.freeGarnish, extraGarnishPrice:o.extraGarnishPrice, freeMeze:o.freeMeze, extraMezePrice:o.extraMezePrice });
             }
+            if(gramMissing){ const o = state.options; fbRef.child('options').update({ base:o.base, chicken:o.chicken, meat:o.meat, meatInit:true, gramsInit:true }); }   // Etler + gramajlar ilk kez
             if(riceMissing) fbRef.child('options').update({ riceType: state.options.riceType, riceTypeInit: true });   // Basmati / Baldo ilk kez
             if(sauceMissing){  // Sos çeşitleri + ekstra sos ücretini ilk kez ekle
               const o = state.options;
@@ -1463,13 +1501,14 @@ function sanitizeCart(){
       ex = Math.round(ex*100)/100; if(c.bundle.extra!==ex){ c.bundle.extra = ex; changed = true; }
     }
     if(c.options){
-      const ch = optById('chicken', c.options.chickenId);
+      const ch = (c.options.kind==='pilav' || c.options.chickenId) ? optById('chicken', c.options.chickenId) : true;   // tavuksuz (etli) bowl olabilir
+      const mt = c.options.meatId ? optById('meat', c.options.meatId) : true;
       const bs = c.options.baseId ? optById('base', c.options.baseId) : true, rc = c.options.riceId ? optById('riceType', c.options.riceId) : true, badB = !bs || bs.available===false || !rc || rc.available===false;
       const badG = (c.options.garnishIds||[]).map(id=>optById('garnish', id)).filter(g=>!g || g.available===false);
       const badM = (c.options.mezeIds||[]).map(id=>optById('meze', id)).filter(g=>!g || g.available===false);
       const badS = (c.options.sauceIds||[]).map(id=>optById('sauce', id)).filter(g=>!g || g.available===false);
-      if(badB || !ch || ch.available===false || badG.length || badM.length || badS.length){
-        removed.push(c.name + ' (' + [badB? c.options.base : '', (!ch||ch.available===false)? c.options.chicken : '', ...badG.map(g=>g? g.name : 'malzeme'), ...badM.map(g=>g? g.name : 'meze'), ...badS.map(g=>g? g.name : 'sos')].filter(Boolean).join(', ') + ')');
+      if(badB || !ch || ch.available===false || !mt || mt.available===false || badG.length || badM.length || badS.length){
+        removed.push(c.name + ' (' + [badB? c.options.base : '', (!ch||ch.available===false)? c.options.chicken : '', (!mt||mt.available===false)? c.options.meat : '', ...badG.map(g=>g? g.name : 'malzeme'), ...badM.map(g=>g? g.name : 'meze'), ...badS.map(g=>g? g.name : 'sos')].filter(Boolean).join(', ') + ')');
         delete cart[key]; changed = true; return;
       }
       // ekstra ücretler güncel fiyatlarla yeniden hesaplanır (yönetici ücreti değiştirirse sepet de güncellenir)
@@ -2142,7 +2181,8 @@ function optsBad(o){                  // seçeneklerde tükenen / silinen malzem
   const bad = [];
   if(o.baseId){ const b = optById('base', o.baseId); if(!b || b.available===false) bad.push(o.base||'taban'); }
   if(o.riceId){ const r = optById('riceType', o.riceId); if(!r || r.available===false) bad.push(o.base||'pilav'); }
-  const ch = optById('chicken', o.chickenId); if(!ch || ch.available===false) bad.push(o.chicken||'tavuk');
+  if(o.kind==='pilav' || o.chickenId){ const ch = optById('chicken', o.chickenId); if(!ch || ch.available===false) bad.push(o.chicken||'tavuk'); }
+  if(o.meatId){ const m = optById('meat', o.meatId); if(!m || m.available===false) bad.push(o.meat||'et'); }
   [['garnish','garnishIds'],['meze','mezeIds'],['sauce','sauceIds']].forEach(([g,k])=>toList(o[k]).forEach(id=>{ const x = optById(g,id); if(!x || x.available===false) bad.push(x? x.name : 'malzeme'); }));
   return bad;
 }
@@ -2232,11 +2272,13 @@ function openBowlModal(itemId, initQty, mode, preset){
   const it = state.items.find(x=>x.id===itemId);
   if(!it || it.available===false){ showToast('Bu ürün şu an tükendi'); return; }
   mode = mode || (isPilav(it) ? 'pilav' : 'bowl');
-  bowlSel = { itemId, mode, baseId:'', chickenId:'', garnish:[], meze:[], sauce:[], customName:'', qty: Math.max(1, Math.min(20, initQty||1)) };
+  bowlSel = { itemId, mode, baseId:'', chickenId:'', meatId:'', grams:{ base:'', chicken:'', meat:'' }, ganim:{}, garnish:[], meze:[], sauce:[], customName:'', qty: Math.max(1, Math.min(20, initQty||1)) };
   if(preset){                                   // yalnızca hâlâ stokta olan malzemeler seçili gelir
     const ok = (g,id)=>{ const o = optById(g,id); return o && o.available!==false; };
     if(ok('base', preset.baseId) && !riceBlocked(optById('base', preset.baseId))){ bowlSel.baseId = preset.baseId; const r = isRiceBase(optById('base', preset.baseId)) ? pickRice(preset.riceId) : null; bowlSel.riceId = r ? r.id : ''; }
     if(ok('chicken', preset.chickenId)) bowlSel.chickenId = preset.chickenId;
+    if(ok('meat', preset.meatId)) bowlSel.meatId = preset.meatId;
+    GRAM_GROUPS.forEach(g=>{ const id = g==='base'? bowlSel.baseId : g==='chicken'? bowlSel.chickenId : bowlSel.meatId; if(id) bowlSel.grams[g] = pickGram(optById(g, id), (preset.grams||{})[g]); });
     bowlSel.garnish = (preset.garnish||[]).filter(id=>ok('garnish',id)).slice(0, state.options.maxGarnish||4);
     bowlSel.meze = (preset.meze||[]).filter(id=>ok('meze',id));
     bowlSel.sauce = (preset.sauce||[]).filter(id=>ok('sauce',id));
@@ -2263,9 +2305,12 @@ function openBowlModal(itemId, initQty, mode, preset){
       bowlSel.baseId = inp.value;
       if(now){ const r = pickRice(bowlSel.riceId); bowlSel.riceId = r ? r.id : ''; }   // tükenmeyen tür varsayılan seçili gelir
       bowlSel.riceAnim = now && !was ? 'in' : (!now && was && riceTypes().length ? 'out' : '');
+      setGramFor('base', inp.value);
     }
     else if(inp.name==='bowl-rice'){ bowlSel.riceId = inp.value; }
-    else if(inp.name==='bowl-chicken'){ bowlSel.chickenId = inp.value; }
+    else if(inp.name==='bowl-chicken'){ bowlSel.chickenId = inp.value; setGramFor('chicken', inp.value); }
+    else if(inp.name==='bowl-meat'){ bowlSel.meatId = inp.value; setGramFor('meat', inp.value); }
+    else if(/^bowl-gram-/.test(inp.name)){ bowlSel.grams[inp.name.slice(10)] = inp.value; }
     else if(inp.name==='bowl-garnish'){
       const max = state.options.maxGarnish||4;
       if(inp.checked){
@@ -2290,6 +2335,28 @@ function openBowlModal(itemId, initQty, mode, preset){
   });
   renderBowl();
 }
+/* seçim değişince o adımın gramajı: önceki seçim yeni listede varsa korunur, yoksa ilk gramaj */
+function setGramFor(g, id){
+  const prev = g==='base' ? bowlSel._pb : g==='chicken' ? bowlSel._pc : bowlSel._pm;
+  const o = id ? optById(g, id) : null, had = !!prev && gramsOf(optById(g, prev)).length>0, has = gramsOf(o).length>0;
+  bowlSel.grams[g] = o ? pickGram(o, bowlSel.grams[g]) : '';
+  bowlSel.ganim[g] = has && !had ? 'in' : (!has && had ? 'out' : '');
+  if(g==='base') bowlSel._pb = id; else if(g==='chicken') bowlSel._pc = id; else bowlSel._pm = id;
+}
+/* Gramaj seçimi: seçili tabanın / tavuğun / etin altında yumuşak açılan sekme */
+function gramSubHtml(g){
+  if(!bowlSel) return '';
+  const id = g==='base' ? bowlSel.baseId : g==='chicken' ? bowlSel.chickenId : bowlSel.meatId, o = id ? optById(g, id) : null, list = gramsOf(o);
+  const anim = bowlSel.ganim[g] || ''; bowlSel.ganim[g] = '';
+  if(!list.length){ return anim==='out' ? `<div class="rice-sub gram-sub anim-out" aria-hidden="true"></div>` : ''; }
+  if(g==='base'){ bowlSel._pb = id; } else if(g==='chicken'){ bowlSel._pc = id; } else { bowlSel._pm = id; }
+  const label = g==='base' ? (isRiceBase(o) ? 'Pilav' : o.name) : o.name;
+  return `<div class="rice-sub gram-sub open ${anim==='in'?'anim-in':''}"><div class="rice-in gram-in">
+    <div class="rice-h">⚖️ ${escapeHtml(label)} kaç gram olsun?</div>
+    <div class="gram-chips" role="radiogroup" aria-label="${escapeHtml(label)} gramajı">${list.map(v=>{ const sel = bowlSel.grams[g]===v;
+      return `<label class="gram-chip ${sel?'sel':''}"><input type="radio" name="bowl-gram-${g}" value="${escapeHtml(v)}" ${sel?'checked':''}><span>${escapeHtml(v)}</span></label>`; }).join('')}</div>
+  </div></div>`;
+}
 function renderBowl(){
   const root = document.getElementById('bowl-root'); if(!root || !bowlSel) return;
   const it = state.items.find(x=>x.id===bowlSel.itemId);
@@ -2304,6 +2371,9 @@ function renderBowl(){
   }
   const ch = optById('chicken', bowlSel.chickenId);
   if(bowlSel.chickenId && (!ch || ch.available===false)){ showToast((ch?ch.name:'Seçtiğiniz sos')+' az önce tükendi, lütfen başka bir çeşit seçin'); bowlSel.chickenId=''; }
+  const mt = optById('meat', bowlSel.meatId);
+  if(bowlSel.meatId && (!mt || mt.available===false)){ showToast((mt?mt.name:'Seçtiğiniz et')+' az önce tükendi'); bowlSel.meatId=''; bowlSel.grams.meat=''; }
+  GRAM_GROUPS.forEach(g=>{ const id = g==='base'? bowlSel.baseId : g==='chicken'? bowlSel.chickenId : bowlSel.meatId; if(id) bowlSel.grams[g] = pickGram(optById(g, id), bowlSel.grams[g]); });
   const lost = bowlSel.garnish.map(id=>optById('garnish', id)).filter(g=>!g || g.available===false);
   if(lost.length){ showToast(lost.map(g=>g?g.name:'Bir garnitür').join(', ')+' az önce tükendi'); bowlSel.garnish = bowlSel.garnish.filter(id=>{ const g=optById('garnish',id); return g && g.available!==false; }); }
   const lostM = bowlSel.meze.map(id=>optById('meze', id)).filter(g=>!g || g.available===false);
@@ -2320,7 +2390,7 @@ function renderBowl(){
   const tile = (type, group, o)=>{
     const sold = o.available===false || (group==='bowl-base' && riceBlocked(o));
     const list = group==='bowl-meze' ? bowlSel.meze : group==='bowl-sauce' ? bowlSel.sauce : bowlSel.garnish;
-    const sel = group==='bowl-base' ? bowlSel.baseId===o.id : type==='radio' ? bowlSel.chickenId===o.id : list.includes(o.id);
+    const sel = group==='bowl-base' ? bowlSel.baseId===o.id : group==='bowl-meat' ? bowlSel.meatId===o.id : type==='radio' ? bowlSel.chickenId===o.id : list.includes(o.id);
     const limit = group==='bowl-garnish' && !sel && !sold && nG>=max;
     // ücretsiz kota dolduysa: seçili ücretli olanlarda ve yeni seçilecek olanlarda ek ücret rozeti
     let extra = '';
@@ -2336,6 +2406,8 @@ function renderBowl(){
     </label>`;
   };
   const freeTxt = (n, word)=> n>0 ? `İlk ${n} ${word} ücretsiz` : `Her ${word} ücretli`;
+  const meats = toList(opts.meat), protOk = !!(bowlSel.chickenId || bowlSel.meatId);
+  const noneTile = (group, text, sel)=>`<label class="opt radio none-opt ${sel?'sel':''}"><input type="radio" name="${group}" value="" ${sel?'checked':''}><span class="opt-mark"></span><span class="opt-name">${text}</span></label>`;
   const bF = bowlSel.bundle && bundleFlow, bIt = bF && state.items.find(x=>x.id===bundleFlow.id);
   root.innerHTML = `
     ${bF && bIt? `<div class="bd-banner"><span class="bd-ico">🍱</span><div><b>${escapeHtml(bIt.name)}</b> · ${bundleFlow.idx+1}/${bundleFlow.steps.length}. adım
@@ -2347,26 +2419,34 @@ function renderBowl(){
     ${pilav? '' : `<div class="opt-step">
       <div class="opt-title"><span class="opt-num">0</span><div><h4>Tabanınızı Seçin</h4><small>Tek seçim</small></div>
         <span class="opt-badge ${bowlSel.baseId?'ok':'req'}">${bowlSel.baseId?'✓ Seçildi':'Zorunlu'}</span></div>
-      <div class="opt-grid" role="radiogroup">${(opts.base||[]).length? opts.base.map(o=>tile('radio','bowl-base',o)).join('') : '<div class="opt-empty">Henüz taban eklenmemiş.</div>'}</div>
+      <div class="opt-grid" role="radiogroup">${(opts.base||[]).length? baseSorted().map(o=>tile('radio','bowl-base',o)).join('') : '<div class="opt-empty">Henüz taban eklenmemiş.</div>'}</div>
       ${riceSubHtml()}
+      ${gramSubHtml('base')}
     </div>`}
     <div class="opt-step">
-      <div class="opt-title"><span class="opt-num">1</span><div><h4>Tavuk Çeşidini Seçin</h4><small>Tek seçim</small></div>
-        <span class="opt-badge ${bowlSel.chickenId?'ok':'req'}">${bowlSel.chickenId?'✓ Seçildi':'Zorunlu'}</span></div>
-      <div class="opt-grid" role="radiogroup">${opts.chicken.length? opts.chicken.map(o=>tile('radio','bowl-chicken',o)).join('') : '<div class="opt-empty">Henüz tavuk çeşidi eklenmemiş.</div>'}</div>
+      <div class="opt-title"><span class="opt-num">1</span><div><h4>Tavuk Çeşidini Seçin</h4><small>${pilav || !meats.length ? 'Tek seçim' : 'Tek seçim · tavuk veya et seçin'}</small></div>
+        <span class="opt-badge ${bowlSel.chickenId?'ok': protOk? '' : 'req'}">${bowlSel.chickenId?'✓ Seçildi': protOk? 'Tavuksuz' : 'Zorunlu'}</span></div>
+      <div class="opt-grid" role="radiogroup">${opts.chicken.length? opts.chicken.map(o=>tile('radio','bowl-chicken',o)).join('') : '<div class="opt-empty">Henüz tavuk çeşidi eklenmemiş.</div>'}${!pilav && meats.length? noneTile('bowl-chicken', 'Tavuksuz', !bowlSel.chickenId) : ''}</div>
+      ${gramSubHtml('chicken')}
     </div>
+    ${pilav || !meats.length? '' : `<div class="opt-step">
+      <div class="opt-title"><span class="opt-num">2</span><div><h4>Et Seçimi</h4><small>Köfte vb. · tek seçim · isteğe bağlı</small></div>
+        <span class="opt-badge ${bowlSel.meatId?'ok':''}">${bowlSel.meatId?'✓ Seçildi':'İsteğe bağlı'}</span></div>
+      <div class="opt-grid" role="radiogroup">${meats.map(o=>tile('radio','bowl-meat',o)).join('')}${noneTile('bowl-meat', 'Et istemiyorum', !bowlSel.meatId)}</div>
+      ${gramSubHtml('meat')}
+    </div>`}
     ${pilav? '' : `<div class="opt-step">
-      <div class="opt-title"><span class="opt-num">2</span><div><h4>Garnitür Çeşitlerini Seçin</h4><small>${freeTxt(freeG,'garnitür')}${pG>0? ', sonrası +'+fmtPrice(pG):''} · en fazla ${max}</small></div>
+      <div class="opt-title"><span class="opt-num">${meats.length? 3 : 2}</span><div><h4>Garnitür Çeşitlerini Seçin</h4><small>${freeTxt(freeG,'garnitür')}${pG>0? ', sonrası +'+fmtPrice(pG):''} · en fazla ${max}</small></div>
         <span class="opt-badge ${nG? 'ok':''}">${nG}/${max}</span></div>
       <div class="opt-grid">${opts.garnish.length? opts.garnish.map(o=>tile('check','bowl-garnish',o)).join('') : '<div class="opt-empty">Henüz garnitür eklenmemiş.</div>'}</div>
     </div>
     <div class="opt-step">
-      <div class="opt-title"><span class="opt-num">3</span><div><h4>Meze Seçimi</h4><small>${freeTxt(freeM,'meze')}${pM>0? ', sonrası +'+fmtPrice(pM):''} · isteğe bağlı</small></div>
+      <div class="opt-title"><span class="opt-num">${meats.length? 4 : 3}</span><div><h4>Meze Seçimi</h4><small>${freeTxt(freeM,'meze')}${pM>0? ', sonrası +'+fmtPrice(pM):''} · isteğe bağlı</small></div>
         <span class="opt-badge ${nM? 'ok':''}">${nM? nM+' meze' : 'İsteğe bağlı'}</span></div>
       <div class="opt-grid">${(opts.meze||[]).length? opts.meze.map(o=>tile('check','bowl-meze',o)).join('') : '<div class="opt-empty">Henüz meze eklenmemiş.</div>'}</div>
     </div>`}
     <div class="opt-step">
-      <div class="opt-title"><span class="opt-num">${pilav? 2 : 4}</span><div><h4>Sos Seçimi</h4><small>${freeTxt(freeS,'sos')}${pS>0? ', sonrası +'+fmtPrice(pS):''} · isteğe bağlı</small></div>
+      <div class="opt-title"><span class="opt-num">${pilav? 2 : meats.length? 5 : 4}</span><div><h4>Sos Seçimi</h4><small>${freeTxt(freeS,'sos')}${pS>0? ', sonrası +'+fmtPrice(pS):''} · isteğe bağlı</small></div>
         <span class="opt-badge ${nS? 'ok':''}">${nS? nS+' sos' : 'İsteğe bağlı'}</span></div>
       <div class="opt-grid">${(opts.sauce||[]).length? opts.sauce.map(o=>tile('check','bowl-sauce',o)).join('') : '<div class="opt-empty">Henüz sos eklenmemiş.</div>'}</div>
     </div>`;
@@ -2392,7 +2472,7 @@ function renderBowlFoot(){
   const q = document.getElementById('bowl-qty'); if(q) q.textContent = bowlSel.qty;
   const t = document.getElementById('bowl-total'); if(t) t.textContent = fmtPrice((it.price + bowlExtras(bowlSel.garnish.length, bowlSel.meze.length, bowlSel.sauce.length).extra) * bowlSel.qty);
   const pilav = bowlSel.mode==='pilav';
-  const ready = (pilav || bowlSel.baseId) && bowlSel.chickenId;
+  const ready = pilav ? !!bowlSel.chickenId : !!(bowlSel.baseId && (bowlSel.chickenId || bowlSel.meatId));
   const b = document.getElementById('bowl-add'); if(b) b.disabled = !ready;
   if(bowlSel.bundle && bundleFlow){        // menü adımı: adet yok, fiyat = menü fiyatı + fazladan ücretli malzemeler
     const F = bundleFlow, bit = state.items.find(x=>x.id===F.id), st = document.querySelector('.bowl-foot .stepper');
@@ -2403,7 +2483,7 @@ function renderBowlFoot(){
     const l2 = document.getElementById('bowl-add-label');
     if(l2 && ready){ l2.textContent = F.idx < F.steps.length-1 ? 'Devam › (' + (F.idx+1) + '/' + F.steps.length + ')' : 'Menüyü Sepete Ekle'; return; }
   }
-  const l = document.getElementById('bowl-add-label'); if(l) l.textContent = ready ? 'Sepete Ekle' : (!pilav && !bowlSel.baseId) ? 'Önce taban seçin' : pilav ? 'Tavuk çeşidi seçin' : 'Şimdi tavuk seçin';
+  const l = document.getElementById('bowl-add-label'); if(l) l.textContent = ready ? 'Sepete Ekle' : (!pilav && !bowlSel.baseId) ? 'Önce taban seçin' : pilav ? 'Tavuk çeşidi seçin' : (toList(state.options.meat).length ? 'Tavuk veya et seçin' : 'Şimdi tavuk seçin');
 }
 /* Seçimden sepet satırı seçeneklerini üretir: { options, x } veya { error } */
 /* Pilav seçilince yumuşak açılan Basmati / Baldo alt seçenekleri */
@@ -2428,20 +2508,25 @@ function buildBowlOptions(it, sel){
     rice = pickRice(sel.riceId);
     if(!rice) return { error:'Basmati ve Baldo şu an tükendi, lütfen başka bir taban seçin' };
   }
-  const ch = optById('chicken', sel.chickenId);
-  if(!ch || ch.available===false) return { error:'Lütfen bir tavuk çeşidi seçin' };
+  const ch = sel.chickenId ? optById('chicken', sel.chickenId) : null;
+  if(sel.chickenId && (!ch || ch.available===false)) return { error:'Seçtiğiniz tavuk çeşidi tükendi' };
+  const mt = (!pilav && sel.meatId) ? optById('meat', sel.meatId) : null;
+  if(!pilav && sel.meatId && (!mt || mt.available===false)) return { error:'Seçtiğiniz et çeşidi tükendi' };
+  if(pilav ? !ch : !(ch || mt)) return { error: pilav || !toList(state.options.meat).length ? 'Lütfen bir tavuk çeşidi seçin' : 'Lütfen bir tavuk veya et çeşidi seçin' };
+  const gr = sel.grams || {}, gB = bs ? pickGram(bs, gr.base) : '', gC = ch ? pickGram(ch, gr.chicken) : '', gM = mt ? pickGram(mt, gr.meat) : '';
   const gs = pilav ? [] : sel.garnish.map(id=>optById('garnish', id)).filter(g=>g && g.available!==false);
   const ms = pilav ? [] : sel.meze.map(id=>optById('meze', id)).filter(g=>g && g.available!==false);
   const ss = sel.sauce.map(id=>optById('sauce', id)).filter(g=>g && g.available!==false);
   const x = bowlExtras(gs.length, ms.length, ss.length);
   const options = pilav
-    ? { kind:'pilav', chickenId: ch.id, chicken: ch.name, sauceIds: ss.map(g=>g.id), sauce: ss.map(g=>g.name), extraSauce: x.extraSauce, extra: x.extra }
-    : { kind:'bowl', baseId: bs.id, base: rice ? bs.name + ' (' + rice.name + ')' : bs.name, ...(rice? { riceId: rice.id, rice: rice.name } : {}), chickenId: ch.id, chicken: ch.name, garnishIds: gs.map(g=>g.id), garnish: gs.map(g=>g.name),
+    ? { kind:'pilav', chickenId: ch.id, chicken: withG(ch.name, gC), ...(gC? { chickenGram:gC } : {}), sauceIds: ss.map(g=>g.id), sauce: ss.map(g=>g.name), extraSauce: x.extraSauce, extra: x.extra }
+    : { kind:'bowl', baseId: bs.id, base: withG(rice ? bs.name + ' (' + rice.name + ')' : bs.name, gB), ...(rice? { riceId: rice.id, rice: rice.name } : {}), ...(gB? { baseGram:gB } : {}),
+        chickenId: ch? ch.id : '', chicken: ch? withG(ch.name, gC) : '', ...(gC? { chickenGram:gC } : {}), ...(mt? { meatId: mt.id, meat: withG(mt.name, gM) } : {}), ...(gM? { meatGram:gM } : {}), garnishIds: gs.map(g=>g.id), garnish: gs.map(g=>g.name),
         mezeIds: ms.map(g=>g.id), meze: ms.map(g=>g.name), sauceIds: ss.map(g=>g.id), sauce: ss.map(g=>g.name),
         extraGarnish: x.extraGarnish, extraMeze: x.extraMeze, extraSauce: x.extraSauce, extra: x.extra };
   if(isReady(it) && !pilav){                  // mutfak için: hazır haliyle mi, değiştirilerek mi?
     const p = readyPreset(it), same = (a,b)=> a.slice().sort().join(',')===b.slice().sort().join(',');
-    options.ready = (bs.id===p.baseId && ch.id===p.chickenId && same(options.garnishIds,p.garnish) && same(options.mezeIds,p.meze) && same(options.sauceIds,p.sauce)) ? 'hazir' : 'degisti';
+    options.ready = (bs.id===p.baseId && (ch? ch.id : '')===p.chickenId && !mt && same(options.garnishIds,p.garnish) && same(options.mezeIds,p.meze) && same(options.sauceIds,p.sauce)) ? 'hazir' : 'degisti';
   }
   return { options, x };
 }
@@ -2881,6 +2966,8 @@ function orderOpts(co){
   if(co.ready) o.ready = co.ready;   // hazır bowl (olduğu gibi / değiştirildi)
   if(co.base) o.base = co.base;
   if(co.rice) o.rice = co.rice;   // Basmati / Baldo
+  if(co.meat) o.meat = co.meat;   // Etler (Köfte vb.)
+  if(co.baseGram) o.baseGram = co.baseGram; if(co.chickenGram) o.chickenGram = co.chickenGram; if(co.meatGram) o.meatGram = co.meatGram;
   if((co.meze||[]).length) o.meze = co.meze;
   if((co.sauce||[]).length) o.sauce = co.sauce;
   if(co.extra){ o.extraGarnish = co.extraGarnish||0; o.extraMeze = co.extraMeze||0; o.extraSauce = co.extraSauce||0; o.extra = co.extra; }
@@ -3096,7 +3183,7 @@ function renderAdmin(root){
           <div class="admin-tab ${adminTab==='menu'?'active':''}" data-atab="menu">Menü</div>
           <div class="admin-tab ${adminTab==='ready'?'active':''}" data-atab="ready">🥗 Hazır Bowl'lar${(()=>{ const n = state.items.filter(isReady).length; return n? `<span class="tab-count" style="background:var(--gold);color:#1A1405;">${n}</span>`:''; })()}</div>
           <div class="admin-tab ${adminTab==='daily'?'active':''}" data-atab="daily">⭐ Günün Menüleri${(()=>{ const n = dailyMenus().length; return n? `<span class="tab-count" style="background:var(--gold);color:#1A1405;">${n}</span>`:''; })()}</div>
-          <div class="admin-tab ${adminTab==='stock'?'active':''}" data-atab="stock">Stok Yönetimi${(()=>{ const n = state.items.filter(i=>i.available===false).length + [...(state.options.base||[]),...(state.options.chicken||[]),...(state.options.garnish||[]),...(state.options.meze||[]),...(state.options.sauce||[]),...(state.options.riceType||[])].filter(o=>o.available===false).length; return n? `<span class="tab-count" style="background:var(--warn);color:#1A1405;">${n}</span>`:''; })()}</div>
+          <div class="admin-tab ${adminTab==='stock'?'active':''}" data-atab="stock">Stok Yönetimi${(()=>{ const n = state.items.filter(i=>i.available===false).length + [...(state.options.base||[]),...(state.options.chicken||[]),...(state.options.garnish||[]),...(state.options.meze||[]),...(state.options.sauce||[]),...(state.options.riceType||[]),...(state.options.meat||[])].filter(o=>o.available===false).length; return n? `<span class="tab-count" style="background:var(--warn);color:#1A1405;">${n}</span>`:''; })()}</div>
           <div class="admin-tab ${adminTab==='orders'?'active':''}" data-atab="orders">Siparişler${(()=>{ const n = getOrders().filter(o=>o.status==='yeni').length; return n? `<span class="tab-count">${n}</span>`:''; })()}</div>
           <div class="admin-tab ${adminTab==='kasa'?'active':''}" data-atab="kasa">💰 Kasa / Muhasebe</div>
           <div class="admin-tab ${adminTab==='coupons'?'active':''}" data-atab="coupons">🎟️ Kuponlar</div>
@@ -3544,6 +3631,38 @@ function openItemModal(existing, daily){
 /* --- Yönetim: Stok Yönetimi --- */
 function saveItemsNow(){ if(fbRef) fbRef.child('items').set(state.items).catch(e=>showToast('Kaydetme hatası: '+e.message)); }
 function saveOptionsNow(){ if(fbRef) fbRef.child('options').set(state.options).catch(e=>showToast('Kaydetme hatası: '+e.message)); }
+/* Yönetim: bir taban / tavuk / et çeşidinin gramaj seçenekleri (ekle · çıkar · sırala) */
+function openGramEditor(g, id){
+  const o = optById(g, id); if(!o) return;
+  let list = gramsOf(o).slice();
+  const draw = ()=>{
+    const box = document.getElementById('ge-list'); if(!box) return;
+    box.innerHTML = list.length ? list.map((v,i)=>`<span class="ge-chip"><b>${escapeHtml(v)}</b>
+        <button type="button" data-ge-up="${i}" ${i===0?'disabled':''} aria-label="Sola">‹</button><button type="button" data-ge-del="${i}" aria-label="Sil">${ICONS.close}</button></span>`).join('')
+      : `<span class="hint" style="margin:0;">Gramaj yok — müşteriye gramaj sorulmaz.</span>`;
+  };
+  const body = `<p class="hint" style="margin-top:0;">Müşteri <b>${escapeHtml(o.name)}</b> seçince bu gramajlar yumuşak bir sekmede açılır. İlk sıradaki varsayılan seçili gelir.</p>
+    <div class="ge-list" id="ge-list"></div>
+    <div class="stock-add" style="margin-top:12px;"><input type="text" id="ge-new" placeholder="Örn. 250g veya 1,5 porsiyon" maxlength="20" autocomplete="off"><button type="button" class="btn btn-sm" id="ge-add">${ICONS.plus} Ekle</button></div>
+    <div class="ge-quick">${['100g','150g','200g','250g','300g','400g'].map(v=>`<button type="button" class="pill" data-ge-q="${v}">+ ${v}</button>`).join('')}</div>`;
+  const foot = `<button class="btn btn-ghost" id="ge-cancel">Vazgeç</button><button class="btn btn-primary" id="ge-save">Kaydet</button>`;
+  openModal('⚖️ ' + o.name + ' · Gramajlar', body, foot);
+  const add = v=>{ v = String(v||'').trim().replace(/\s+/g,' '); if(/^\d+([.,]\d+)?$/.test(v)) v += 'g'; if(!v) return; if(list.some(x=>x.toLocaleLowerCase('tr-TR')===v.toLocaleLowerCase('tr-TR'))){ showToast(v + ' zaten var'); return; } list.push(v); draw(); };
+  document.getElementById('ge-add').addEventListener('click', ()=>{ const i = document.getElementById('ge-new'); add(i.value); i.value=''; i.focus(); });
+  document.getElementById('ge-new').addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); document.getElementById('ge-add').click(); } });
+  document.querySelector('.ge-quick').addEventListener('click', e=>{ const b = e.target.closest('[data-ge-q]'); if(b) add(b.dataset.geQ); });
+  document.getElementById('ge-list').addEventListener('click', e=>{
+    const d = e.target.closest('[data-ge-del]'), u = e.target.closest('[data-ge-up]');
+    if(d){ list.splice(+d.dataset.geDel, 1); draw(); }
+    else if(u){ const i = +u.dataset.geUp; if(i>0){ [list[i-1], list[i]] = [list[i], list[i-1]]; draw(); } }
+  });
+  document.getElementById('ge-cancel').addEventListener('click', closeModal);
+  document.getElementById('ge-save').addEventListener('click', ()=>{
+    o.grams = list.slice(); saveOptionsNow(); closeModal(); render();
+    showToast('⚖️ ' + o.name + ': ' + (list.length? list.join(', ') : 'gramaj kaldırıldı'), 'success');
+  });
+  draw();
+}
 function renderAdminStock(root){
   const cats = state.categories, opts = state.options;
   const sw = (on, attr)=>`<button type="button" class="switch ${on?'on':''}" role="switch" aria-checked="${on}" ${attr}><span class="sw-knob"></span><span class="sw-label">${on?'Stokta Var':'Tükendi'}</span></button>`;
@@ -3551,16 +3670,18 @@ function renderAdminStock(root){
   if(!opts.meze) opts.meze = [];
   if(!opts.sauce) opts.sauce = [];
   if(!opts.riceType) opts.riceType = [];
+  if(!opts.meat) opts.meat = [];
   const optCard = (group, title, sub)=>`
     <div class="card">
       <div class="card-head"><div><h3>${title}</h3><div class="hint" style="margin-top:4px;">${sub}</div></div><span class="stock-sum">${countOn(opts[group])}/${opts[group].length} stokta</span></div>
       <div class="stock-list">${opts[group].map(o=>`
         <div class="stock-row ${o.available===false?'off':''}">
-          <div class="sr-info"><div class="sr-name">${escapeHtml(o.name)}</div></div>
+          <div class="sr-info"><div class="sr-name">${escapeHtml(o.name)}</div>${GRAM_GROUPS.includes(group)? `<div class="sr-meta">⚖️ ${gramsOf(o).length? escapeHtml(gramsOf(o).join(' · ')) : 'Gramaj seçeneği yok'}</div>`:''}</div>
+          ${GRAM_GROUPS.includes(group)? `<button type="button" class="btn btn-sm gram-edit" data-gram-edit="${group}:${escapeHtml(o.id)}" title="Gramaj seçeneklerini düzenle">⚖️ Gramaj</button>`:''}
           ${sw(o.available!==false, `data-stock-opt="${group}:${escapeHtml(o.id)}"`)}
           <button type="button" class="icon-btn" data-opt-del="${group}:${escapeHtml(o.id)}" title="Sil">${ICONS.trash}</button>
         </div>`).join('') || '<div class="hint">Henüz eklenmemiş.</div>'}</div>
-      <div class="stock-add"><input type="text" id="add-${group}" placeholder="Yeni ${({base:'taban',chicken:'tavuk çeşidi',garnish:'garnitür',meze:'meze',sauce:'sos',riceType:'pilav türü'})[group]} adı" maxlength="40"><button type="button" class="btn btn-sm" data-opt-add="${group}">${ICONS.plus} Ekle</button></div>
+      <div class="stock-add"><input type="text" id="add-${group}" placeholder="Yeni ${({base:'taban',chicken:'tavuk çeşidi',garnish:'garnitür',meze:'meze',sauce:'sos',riceType:'pilav türü',meat:'et çeşidi'})[group]} adı" maxlength="40"><button type="button" class="btn btn-sm" data-opt-add="${group}">${ICONS.plus} Ekle</button></div>
       ${group==='garnish'? `<div class="stock-add" style="align-items:center;"><span class="hint" style="flex:1;margin:0;">Müşteri en fazla kaç garnitür seçebilsin?</span><input type="number" id="max-garnish" min="1" max="8" value="${opts.maxGarnish||4}" style="flex:none;width:80px;text-align:center;"></div>`:''}
     </div>`;
   root.innerHTML = `
@@ -3576,6 +3697,7 @@ function renderAdminStock(root){
     ${optCard('base','Taban Çeşitleri (Bowl · 0. Adım)','Müşteri tek bir taban seçer. Örn. pilav bittiğinde "Tükendi" yapın.')}
     ${optCard('riceType','Pilav Türleri (Basmati / Baldo)','Müşteri Pilav tabanını seçince bu türler açılır. Biten türü "Tükendi" yapın; müşteride "Basmati Tükendi" / "Baldo Tükendi" yazar. İkisi de biterse Pilav tabanı tükendi görünür.')}
     ${optCard('chicken','Tavuk Çeşitleri (Bowl · 1. Adım · Tavuk Pilav)','Müşteri tek bir çeşit seçer. Bowl ve Soslu Tavuk Pilav aynı listeyi kullanır.')}
+    ${optCard('meat','Et Çeşitleri (Bowl · 2. Adım · Köfte vb.)','Tavuktan sonra gelir, isteğe bağlıdır. Müşteri tavuk ya da et (veya ikisini birden) seçebilir.')}
     ${optCard('garnish','Garnitür Çeşitleri (Bowl · 2. Adım)','Müşteri birden fazla seçebilir. İlk '+numOr(opts.freeGarnish,3)+' garnitür ücretsiz.')}
     ${optCard('meze','Meze Çeşitleri (Bowl · 3. Adım)','Müşteri birden fazla seçebilir. İlk '+numOr(opts.freeMeze,1)+' meze ücretsiz.')}
     ${optCard('sauce','Sos Çeşitleri (Bowl · 4. Adım · Tavuk Pilav)','Müşteri birden fazla seçebilir. İlk '+numOr(opts.freeSauce,1)+' sos ücretsiz. Bowl ve Soslu Tavuk Pilav aynı listeyi kullanır.')}
@@ -3599,6 +3721,7 @@ function renderAdminStock(root){
     saveOptionsNow(); render();
     showToast(o.name + (o.available? ' tekrar stokta' : ' TÜKENDİ olarak işaretlendi'));
   }));
+  root.querySelectorAll('[data-gram-edit]').forEach(b=>b.addEventListener('click',()=>{ const [g,id] = b.dataset.gramEdit.split(':'); openGramEditor(g, id); }));
   root.querySelectorAll('[data-opt-del]').forEach(b=>b.addEventListener('click',()=>{
     const [g,id] = b.dataset.optDel.split(':'); const o = optById(g,id); if(!o) return;
     if(!confirm('"'+o.name+'" silinsin mi?')) return;
@@ -3608,7 +3731,7 @@ function renderAdminStock(root){
     const g = b.dataset.optAdd, inp = root.querySelector('#add-'+g), name = inp.value.trim();
     if(!name){ showToast('Bir ad yazın'); inp.focus(); return; }
     if(!state.options[g]) state.options[g] = [];
-    state.options[g].push({ id: uid(OPT_PREFIX[g]||'op'), name, available:true }); saveOptionsNow(); render();
+    state.options[g].push(Object.assign({ id: uid(OPT_PREFIX[g]||'op'), name, available:true }, GRAM_GROUPS.includes(g)? { grams: DEFAULT_GRAMS[g].slice() } : {})); saveOptionsNow(); render();
   }));
   const mg = root.querySelector('#max-garnish');
   if(mg) mg.addEventListener('change',()=>{ state.options.maxGarnish = Math.max(1, Math.min(8, parseInt(mg.value,10)||4)); saveOptionsNow(); showToast('Garnitür sınırı: '+state.options.maxGarnish); });
@@ -4186,7 +4309,7 @@ function renderKasaBody(box){
   });
 }
 
-function admOptsHtml(op){ const g = toList(op.garnish); return `<div class="adm-opts"><span class="adm-tag kind ${(op.kind||'bowl')}">${(op.kind||'bowl')==='pilav'? '🍚 TAVUK PİLAV' : '🥗 BOWL'}</span>${op.ready? `<span class="adm-tag ready ${op.ready}">${op.ready==='degisti'? '✏️ HAZIR BOWL · DEĞİŞTİRİLDİ' : '⚡ HAZIR BOWL'}</span>`:''}${op.base? `<span class="adm-tag base">${baseIcon(op.base)} Taban: ${escapeHtml(op.base)}</span>`:''}${op.chicken? `<span class="adm-tag sos">🍗 ${escapeHtml(op.chicken)}</span>`:''}${g.map(x=>`<span class="adm-tag">${escapeHtml(x)}</span>`).join('')}${!g.length && (op.kind||'bowl')!=='pilav'? '<span class="adm-tag">Garnitürsüz</span>':''}${Number(op.extraGarnish)? `<span class="adm-tag extra">+${fmtPrice(op.extraGarnish)} Ekstra garnitür</span>`:''}${toList(op.meze).length? `<span class="adm-tag meze">🧆 Meze: ${escapeHtml(toList(op.meze).join(', '))}</span>`:''}${Number(op.extraMeze)? `<span class="adm-tag extra">+${fmtPrice(op.extraMeze)} Ekstra meze</span>`:''}${toList(op.sauce).length? `<span class="adm-tag sauce">🥫 Sos: ${escapeHtml(toList(op.sauce).join(', '))}</span>`:''}${Number(op.extraSauce)? `<span class="adm-tag extra">+${fmtPrice(op.extraSauce)} Ekstra sos</span>`:''}</div>`; }
+function admOptsHtml(op){ const g = toList(op.garnish); return `<div class="adm-opts"><span class="adm-tag kind ${(op.kind||'bowl')}">${(op.kind||'bowl')==='pilav'? '🍚 TAVUK PİLAV' : '🥗 BOWL'}</span>${op.ready? `<span class="adm-tag ready ${op.ready}">${op.ready==='degisti'? '✏️ HAZIR BOWL · DEĞİŞTİRİLDİ' : '⚡ HAZIR BOWL'}</span>`:''}${op.base? `<span class="adm-tag base">${baseIcon(op.base)} Taban: ${escapeHtml(op.base)}</span>`:''}${op.chicken? `<span class="adm-tag sos">🍗 ${escapeHtml(op.chicken)}</span>`:''}${op.meat? `<span class="adm-tag sos meat">🥩 ${escapeHtml(op.meat)}</span>`:''}${g.map(x=>`<span class="adm-tag">${escapeHtml(x)}</span>`).join('')}${!g.length && (op.kind||'bowl')!=='pilav'? '<span class="adm-tag">Garnitürsüz</span>':''}${Number(op.extraGarnish)? `<span class="adm-tag extra">+${fmtPrice(op.extraGarnish)} Ekstra garnitür</span>`:''}${toList(op.meze).length? `<span class="adm-tag meze">🧆 Meze: ${escapeHtml(toList(op.meze).join(', '))}</span>`:''}${Number(op.extraMeze)? `<span class="adm-tag extra">+${fmtPrice(op.extraMeze)} Ekstra meze</span>`:''}${toList(op.sauce).length? `<span class="adm-tag sauce">🥫 Sos: ${escapeHtml(toList(op.sauce).join(', '))}</span>`:''}${Number(op.extraSauce)? `<span class="adm-tag extra">+${fmtPrice(op.extraSauce)} Ekstra sos</span>`:''}</div>`; }
 function admBundleHtml(li){
   return `<div class="adm-bundle"><span class="adm-tag bundle">🍱 MENÜ · ${toList(li.bundle).length} ÜRÜN</span>${li.bundleExtra? `<span class="adm-tag extra">+${fmtPrice(li.bundleExtra)} Ekstra malzeme</span>`:''}
     ${toList(li.bundle).map(pp=>`<div class="adm-sub"><div class="adm-sub-h">↳ <b>${escapeHtml(pp.name||'')}</b>${pp.customName? ` <span class="adm-boxname">📦 KUTU: ${escapeHtml(boxNameUpper(pp.customName))}</span>`:''}</div>${pp.options? admOptsHtml(pp.options) : ''}</div>`).join('')}</div>`;
