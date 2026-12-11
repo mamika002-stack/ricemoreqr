@@ -293,54 +293,6 @@
   .rice-h small{font-weight:600;color:var(--text-faint);}
   .rice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
   .opt.rice.sold .opt-name{color:var(--danger);font-weight:800;text-decoration:none!important;}
-  .gram-in{background:rgba(126,182,230,.08);border-color:rgba(126,182,230,.45);}
-  .gram-in .rice-h{color:#A9D0F2;}
-  .gram-chips{display:flex;flex-wrap:wrap;gap:8px;}
-  .gram-chip{position:relative;flex:1 1 72px;display:flex;align-items:center;justify-content:center;min-height:44px;padding:6px 12px;border-radius:13px;cursor:pointer;
-    border:1px solid var(--glass-border);background:rgba(5,6,8,.45);font-weight:800;font-size:15px;color:var(--text);transition:border-color .2s, background .2s, transform .15s;}
-  .gram-chip input{position:absolute;inset:0;opacity:0;margin:0;pointer-events:none;}
-  .gram-chip.sel,.gram-chip:has(input:checked){border-color:var(--gold);background:var(--gold-soft);color:var(--gold-2);box-shadow:0 0 0 3px rgba(212,175,55,.12);}
-  .gram-chip:active{transform:scale(.96);}
-  .opt.none-opt .opt-name{color:var(--text-dim);font-weight:700;}
-  .adm-tag.meat{background:rgba(232,112,93,.14);border-color:rgba(232,112,93,.5);color:#F2A493;}
-  .gram-edit{flex:none;white-space:nowrap;}
-  .ge-list{display:flex;flex-wrap:wrap;gap:8px;min-height:36px;}
-  .ge-chip{display:inline-flex;align-items:center;gap:4px;padding:4px 4px 4px 12px;border-radius:99px;background:var(--gold-soft);border:1px solid rgba(212,175,55,.55);color:var(--gold-2);}
-  .ge-chip b{font-size:14px;margin-right:4px;}
-  .ge-chip button{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:var(--text);font-size:15px;padding:0;cursor:pointer;}
-  .ge-chip button:disabled{opacity:.3;}
-  .ge-chip button svg{width:12px;height:12px;}
-  .ge-quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
-  .ge-quick .pill{cursor:pointer;}
-  .gram-chip{flex-direction:column;gap:1px;line-height:1.15;}
-  .gc-p{font-size:10.5px;font-weight:800;color:var(--warn);}
-  .gc-p.std{color:var(--ok);}
-  .rice-h small{font-weight:600;}
-  .ge-list{flex-direction:column;align-items:stretch;}
-  .ge-row{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:var(--bg-elev);border:1px solid var(--glass-border);}
-  .ge-row.std{border-color:rgba(127,199,154,.55);background:rgba(127,199,154,.07);}
-  .ge-std{display:flex;align-items:center;gap:5px;font-size:11.5px;font-weight:800;color:var(--text-dim);cursor:pointer;margin:0!important;}
-  .ge-row.std .ge-std{color:var(--ok);}
-  .ge-std input{accent-color:var(--ok);width:15px;height:15px;margin:0;}
-  .ge-g{font-size:15px;}
-  .ge-p{display:flex;align-items:center;gap:4px;font-size:13px;font-weight:800;color:var(--gold-2);margin:0!important;}
-  .ge-p input{width:64px;padding:6px 8px;border-radius:9px;text-align:center;background:rgba(5,6,8,.5);border:1px solid var(--glass-border);color:var(--gold-2);font-weight:800;font-size:15px;outline:0;}
-  .ge-p input:focus{border-color:var(--gold);}
-  .ge-btns{display:flex;gap:4px;}
-  .ge-btns button{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:var(--text);cursor:pointer;padding:0;}
-  .ge-btns button:disabled{opacity:.3;}
-  .ge-btns button svg{width:12px;height:12px;}
-  @media (max-width:420px){ .ge-row{grid-template-columns:1fr auto;} .ge-std{grid-column:1 / -1;} }
-  .loy-box{display:flex;gap:10px;align-items:flex-start;margin:12px 0 4px;padding:11px 13px;border-radius:14px;background:var(--gold-soft);border:1px solid rgba(212,175,55,.5);}
-  .loy-box.win{background:linear-gradient(135deg,rgba(127,199,154,.18),rgba(212,175,55,.16));border-color:rgba(127,199,154,.65);}
-  .loy-box b{display:block;font-size:13.5px;color:var(--gold-2);}
-  .loy-box.win b{color:var(--ok);}
-  .loy-box small{display:block;font-size:12px;color:var(--text-dim);margin-top:2px;line-height:1.4;}
-  .loy-ico{font-size:22px;line-height:1;}
-  .loy-dots{display:flex;gap:5px;margin-top:7px;}
-  .loy-dots i{width:22px;height:6px;border-radius:4px;background:rgba(255,255,255,.12);}
-  .loy-dots i.on{background:var(--gold);}
-  .src-tag.loy{background:rgba(127,199,154,.16);border-color:rgba(127,199,154,.6);color:var(--ok);}
   .bowl-tag{display:inline-flex;align-items:center;gap:4px;margin-top:6px;font-size:11px;font-weight:800;letter-spacing:.04em;color:var(--gold);}
   .stepper{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:13px;background:rgba(5,6,8,.5);
     border:1px solid rgba(212,175,55,.35);animation:pop .3s var(--ease);}
@@ -1264,37 +1216,16 @@ const DEFAULT_GARNISH = ['Mısır','Salatalık Turşusu','Jalapeno Turşusu','Be
 const DEFAULT_BASE = ['Tereyağlı Pilav','İtalyan Makarna','Taze Yeşillik / Akdeniz Salata'];
 const DEFAULT_MEZE = ['Haydari','Şakşuka','Atom','Humus'];
 const DEFAULT_SAUCE = ['Burger Sos','Ranch Sos','Sarımsaklı Mayonez','Barbekü Sos'];
-const OPT_PREFIX = { base:'bs', chicken:'ch', garnish:'gr', meze:'mz', sauce:'sc', riceType:'rt', meat:'mt' };
+const OPT_PREFIX = { base:'bs', chicken:'ch', garnish:'gr', meze:'mz', sauce:'sc', riceType:'rt' };
 const DEFAULT_RICE = ['Basmati','Baldo'];
-const DEFAULT_MEAT = ['Köfte'];
-/* Gramaj seçenekleri: taban (pilav / makarna / yeşillik), tavuk ve et çeşitlerinin her birinde ayrı liste (o.grams) */
-const GRAM_GROUPS = ['base','chicken','meat'];
-/* o.grams = [{ g:'200g', p:0 }, { g:'300g', p:30 }]  ·  o.gramStd = '200g' (standart = ek ücretsiz)
-   p: standart gramaja göre fiyat farkı (₺). Panelden düzenlenir. */
-function defaultGrams(g, name){
-  const n = trLower(name||'');
-  if(g==='base') return /yeşil|salata/.test(n) ? { std:'150g', list:[{g:'150g',p:0},{g:'250g',p:25}] } : { std:'200g', list:[{g:'200g',p:0},{g:'300g',p:30},{g:'400g',p:60}] };
-  return { std:'150g', list:[{g:'150g',p:0},{g:'200g',p:40},{g:'250g',p:80}] };   // tavuk ve etler
-}
-function normGramList(v){ return toList(v).map(x=> typeof x==='string' ? { g:x, p:0 } : (x && x.g ? { g:String(x.g), p:Math.max(0, Number(x.p)||0) } : null)).filter(Boolean); }
-/* v2 kurulmamışsa (ilk açılış / eski 100g-200g-300g listesi) ürün adına göre standartlar yazılır; sonra panelden yönetilir */
-function withGrams(list, g, v2){ return toList(list).filter(Boolean).map(o=>{
-  if(!v2){ const d = defaultGrams(g, o.name); return Object.assign({}, o, { grams: d.list, gramStd: d.std }); }
-  const gl = normGramList(o.grams); return Object.assign({}, o, { grams: gl, gramStd: gl.some(x=>x.g===o.gramStd) ? o.gramStd : ((gl.find(x=>!x.p)||gl[0]||{}).g || '') });
-}); }
 const PILAV_CAT_NAME = 'Soslu / Özel Tavuk Pilavlar';
 const PRICE_DEFAULTS = { freeGarnish:3, extraGarnishPrice:10, freeMeze:1, extraMezePrice:15, freeSauce:1, extraSaucePrice:10 };
 const mkOpts = (p, list) => list.map((name,i)=>({ id: p+'_'+(i+1), name, available:true }));
 function defaultOptions(){
-  return Object.assign({ maxGarnish:6, base: mkOpts('bs', DEFAULT_BASE), chicken: mkOpts('ch', DEFAULT_CHICKEN), garnish: mkOpts('gr', DEFAULT_GARNISH), meze: mkOpts('mz', DEFAULT_MEZE), sauce: mkOpts('sc', DEFAULT_SAUCE), riceType: mkOpts('rt', DEFAULT_RICE), riceTypeInit:true, meat: withGrams(mkOpts('mt', DEFAULT_MEAT), 'meat'), meatInit:true, gramsInit:true, gramsV2:true }, PRICE_DEFAULTS, { base: withGrams(mkOpts('bs', DEFAULT_BASE), 'base'), chicken: withGrams(mkOpts('ch', DEFAULT_CHICKEN), 'chicken') });
+  return Object.assign({ maxGarnish:6, base: mkOpts('bs', DEFAULT_BASE), chicken: mkOpts('ch', DEFAULT_CHICKEN), garnish: mkOpts('gr', DEFAULT_GARNISH), meze: mkOpts('mz', DEFAULT_MEZE), sauce: mkOpts('sc', DEFAULT_SAUCE), riceType: mkOpts('rt', DEFAULT_RICE), riceTypeInit:true }, PRICE_DEFAULTS);
 }
 function normOptions(v){
   if(!v) return defaultOptions();
-  const o = normOptions0(v);
-  o.base = withGrams(o.base, 'base', o._gramFix); o.chicken = withGrams(o.chicken, 'chicken', o._gramFix); delete o._gramFix;
-  return o;
-}
-function normOptions0(v){
   return { maxGarnish: Math.max(1, Math.min(8, Number(v.maxGarnish)||4)),
     base: v.base ? toList(v.base) : mkOpts('bs', DEFAULT_BASE),   // eski veritabanında yoksa varsayılan tabanlar
     chicken: toList(v.chicken), garnish: toList(v.garnish),
@@ -1306,10 +1237,7 @@ function normOptions0(v){
     sauce: v.sauce ? toList(v.sauce) : (v.extraSaucePrice!=null ? [] : mkOpts('sc', DEFAULT_SAUCE)),
     freeSauce: numOr(v.freeSauce, PRICE_DEFAULTS.freeSauce), extraSaucePrice: numOr(v.extraSaucePrice, PRICE_DEFAULTS.extraSaucePrice),
     // pilav türleri (Basmati / Baldo): hiç kurulmamışsa varsayılanlar; yönetici hepsini sildiyse boş kalır
-    riceType: v.riceType ? toList(v.riceType) : (v.riceTypeInit ? [] : mkOpts('rt', DEFAULT_RICE)), riceTypeInit: true,
-    // et çeşitleri (Köfte vb.): hiç kurulmamışsa varsayılan; yönetici hepsini sildiyse boş kalır
-    meat: withGrams(v.meat ? toList(v.meat) : (v.meatInit ? [] : mkOpts('mt', DEFAULT_MEAT)), 'meat', !!v.gramsV2), meatInit: true, gramsInit: true, gramsV2: true,
-    _gramFix: !!v.gramsV2 };
+    riceType: v.riceType ? toList(v.riceType) : (v.riceTypeInit ? [] : mkOpts('rt', DEFAULT_RICE)), riceTypeInit: true };
 }
 function numOr(x, d){ const n = Number(x); return (x===undefined || x===null || x==='' || !isFinite(n) || n<0) ? d : n; }
 /* Dinamik ekstra ücret: ücretsiz kotayı aşan her garnitür / meze için ek tutar */
@@ -1334,34 +1262,6 @@ function riceTypes(){ return toList((state.options||{}).riceType).filter(Boolean
 function riceAvail(){ return riceTypes().filter(r=>r.available!==false); }
 function riceBlocked(o){ return isRiceBase(o) && riceTypes().length>0 && !riceAvail().length; }   // ikisi de tükendi → Pilav tükendi
 function pickRice(id){ const r = optById('riceType', id); return (r && r.available!==false) ? r : (riceAvail()[0] || null); }
-function gramList(o){ return o ? normGramList(o.grams) : []; }
-function gramsOf(o){ return gramList(o).map(x=>x.g); }
-function gramStd(o){ const l = gramList(o); return l.some(x=>x.g===(o&&o.gramStd)) ? o.gramStd : ((l.find(x=>!x.p)||l[0]||{}).g || ''); }
-function gramPrice(o, g){ if(!g || g===gramStd(o)) return 0; const x = gramList(o).find(x=>x.g===g); return x ? x.p : 0; }
-function pickGram(o, cur){ return gramsOf(o).includes(cur) ? cur : gramStd(o); }   // varsayılan: standart gramaj
-function withG(name, gram, price){ return gram ? name + ' · ' + gram + (price>0 ? ' (+' + fmtPrice(price) + ')' : '') : name; }
-/* seçimin gramaj fiyat farkı (bowl: taban + tavuk + et · pilav: tavuk) */
-function selGramExtra(sel){
-  if(!sel) return 0; const gr = sel.grams || {}, pilav = sel.mode==='pilav';
-  const f = (g,id)=> id ? gramPrice(optById(g,id), gr[g]) : 0;
-  return (pilav ? 0 : f('base', sel.baseId) + f('meat', sel.meatId)) + f('chicken', sel.chickenId);
-}
-/* sepetteki seçeneklerin güncel gramaj farkı; seçilen gramaj panelden kaldırıldıysa null */
-function optsGramExtra(o){
-  let sum = 0, bad = false;
-  [['base','baseId','baseGram'],['chicken','chickenId','chickenGram'],['meat','meatId','meatGram']].forEach(([g,ik,gk])=>{
-    if(!o[ik] || !o[gk]) return; const it = optById(g, o[ik]); if(!it) return;
-    if(!gramsOf(it).includes(o[gk])){ bad = true; return; } sum += gramPrice(it, o[gk]);
-  });
-  return bad ? null : sum;
-}
-/* gramaj fiyatı değişince sepet / sipariş yazılarını güncel fiyatla yeniden üret */
-function refreshGramText(o){
-  if(o.baseId && o.baseGram){ const b = optById('base', o.baseId); if(b) o.base = withG(b.name + (o.rice? ' (' + o.rice + ')' : ''), o.baseGram, gramPrice(b, o.baseGram)); }
-  if(o.chickenId && o.chickenGram){ const c = optById('chicken', o.chickenId); if(c) o.chicken = withG(c.name, o.chickenGram, gramPrice(c, o.chickenGram)); }
-  if(o.meatId && o.meatGram){ const m = optById('meat', o.meatId); if(m) o.meat = withG(m.name, o.meatGram, gramPrice(m, o.meatGram)); }
-}
-function baseSorted(){ const b = toList(state.options.base); return b.filter(isRiceBase).concat(b.filter(o=>!isRiceBase(o))); }   // Pilav her zaman ilk sırada
 function isPilav(it){ return !!(it && it.isPilav===true); }   // Soslu / Özel Tavuk Pilav: tavuk + sos seçimi
 function isBowl(it){ if(!it || isPilav(it)) return false; if(typeof it.isBowl==='boolean') return it.isBowl; return /bowl/i.test(it.name||''); }
 function hasBuilder(it){ return isBowl(it) || isPilav(it); }
@@ -1397,13 +1297,13 @@ function optsText(o){
   const g = toList(o.garnish);
   const m = toList(o.meze), xg = Number(o.extraGarnish)||0, xm = Number(o.extraMeze)||0;
   const sc = toList(o.sauce), xs = Number(o.extraSauce)||0;
-  return [o.base? baseIcon(o.base)+' Taban: '+o.base : '', o.chicken? '🍗 Tavuk: '+o.chicken : '', o.meat? '🥩 Et: '+o.meat : '',
+  return [o.base? baseIcon(o.base)+' Taban: '+o.base : '', o.chicken? '🍗 Tavuk: '+o.chicken : '',
     g.length? 'Garnitür: '+g.join(', ')+(xg? ' (+'+fmtPrice(xg)+' Ekstra)' : '') : '',
     m.length? '🧆 Meze: '+m.join(', ')+(xm? ' (+'+fmtPrice(xm)+' Ekstra)' : '') : '',
     sc.length? '🥫 Sos: '+sc.join(', ')+(xs? ' (+'+fmtPrice(xs)+' Ekstra)' : '') : ''].filter(Boolean).join(' · ');
 }
 /* Sepet satır anahtarı: aynı Bowl farklı seçimlerle ayrı satır olur */
-function lineKey(itemId, o){ return o ? itemId+'|'+(o.baseId? o.baseId+(o.riceId? ':'+o.riceId : '')+(o.baseGram? '@'+o.baseGram : '')+'|' : '')+(o.chickenId||'')+(o.chickenGram? '@'+o.chickenGram : '')+(o.meatId? '|e:'+o.meatId+(o.meatGram? '@'+o.meatGram : '') : '')+'|'+(o.garnishIds||[]).slice().sort().join(',')+((o.mezeIds||[]).length? '|'+o.mezeIds.slice().sort().join(',') : '')+((o.sauceIds||[]).length? '|s:'+o.sauceIds.slice().sort().join(',') : '')+(o.customName? '|n:'+o.customName.toLocaleLowerCase('tr-TR') : '') : itemId; }
+function lineKey(itemId, o){ return o ? itemId+'|'+(o.baseId? o.baseId+(o.riceId? ':'+o.riceId : '')+'|' : '')+(o.chickenId||'')+'|'+(o.garnishIds||[]).slice().sort().join(',')+((o.mezeIds||[]).length? '|'+o.mezeIds.slice().sort().join(',') : '')+((o.sauceIds||[]).length? '|s:'+o.sauceIds.slice().sort().join(',') : '')+(o.customName? '|n:'+o.customName.toLocaleLowerCase('tr-TR') : '') : itemId; }
 function cleanBoxName(v){ return String(v||'').replace(/[\u0000-\u001f<>]/g,'').replace(/\s+/g,' ').trim().slice(0,30); }
 function boxNameUpper(v){ return cleanBoxName(v).toLocaleUpperCase('tr-TR'); }
 function lineItemId(key, c){ return (c && c.itemId) || String(key).split('|')[0]; }
@@ -1461,7 +1361,7 @@ function initFirebase(){
   try{
     const app = firebase.apps.length? firebase.app() : firebase.initializeApp(FIREBASE_CONFIG);
     fbRef = app.database().ref(DB_PATH);
-    const loaded = {}; let settingsMissing = false, optionsMissing = false, baseMissing = false, mezeMissing = false, sauceMissing = false, riceMissing = false, gramMissing = false;
+    const loaded = {}; let settingsMissing = false, optionsMissing = false, baseMissing = false, mezeMissing = false, sauceMissing = false, riceMissing = false;
     PUBLIC_KEYS.forEach(k=>{
       fbRef.child(k).on('value', snap=>{
         const v = snap.val();
@@ -1474,7 +1374,6 @@ function initFirebase(){
           if(v && !loaded.options && v.extraMezePrice==null) mezeMissing = true;
           if(v && !loaded.options && v.extraSaucePrice==null) sauceMissing = true;
           if(v && !loaded.options && !v.riceTypeInit) riceMissing = true;
-          if(v && !loaded.options && !v.gramsV2) gramMissing = true;
           state.options = normOptions(v);
         } else {
           state[k] = toList(v);
@@ -1496,7 +1395,6 @@ function initFirebase(){
               const o = state.options; if(o.maxGarnish <= o.freeGarnish + 1) o.maxGarnish = 6;
               fbRef.child('options').update({ meze:o.meze, maxGarnish:o.maxGarnish, freeGarnish:o.freeGarnish, extraGarnishPrice:o.extraGarnishPrice, freeMeze:o.freeMeze, extraMezePrice:o.extraMezePrice });
             }
-            if(gramMissing){ const o = state.options; fbRef.child('options').update({ base:o.base, chicken:o.chicken, meat:o.meat, meatInit:true, gramsInit:true, gramsV2:true }); }   // Etler + standart gramajlar / fiyat farkları ilk kez
             if(riceMissing) fbRef.child('options').update({ riceType: state.options.riceType, riceTypeInit: true });   // Basmati / Baldo ilk kez
             if(sauceMissing){  // Sos çeşitleri + ekstra sos ücretini ilk kez ekle
               const o = state.options;
@@ -1546,7 +1444,6 @@ function updateOrderStatus(id, status){
   if(!fbRef) return;
   fbRef.child('orders').child(id).child('status').set(status);
   const o = getOrders().find(x=>x.id===id); if(o) o.status = status;
-  loyaltyOnStatus(o, status);   // sadakat sayacı (Tamamlandı / İptal)
 }
 /* Menüde artık olmayan / tükenen ürün ve malzemeleri sepetten düş, fiyatları güncelle.
    Çıkarılanların adlarını döndürür. */
@@ -1557,31 +1454,28 @@ function sanitizeCart(){
     if(!isOrderable(it)){ removed.push(c.name); delete cart[key]; changed = true; return; }
     if(c.bundle){                                    // menü: alt ürünler ve seçilen malzemeler hâlâ var mı?
       const parts = toList(c.bundle.parts), bad = [];
-      parts.forEach(pp=>{ const pit = state.items.find(x=>x.id===pp.itemId); if(!pit || pit.available===false) bad.push(pp.name); else if(pp.options){ bad.push(...optsBad(pp.options)); if(optsGramExtra(pp.options)===null) bad.push('gramaj'); } });
+      parts.forEach(pp=>{ const pit = state.items.find(x=>x.id===pp.itemId); if(!pit || pit.available===false) bad.push(pp.name); else if(pp.options) bad.push(...optsBad(pp.options)); });
       if(!isBundle(it) || bad.length){ removed.push(c.name + (bad.length? ' (' + bad.join(', ') + ')' : '')); delete cart[key]; changed = true; return; }
       let ex = 0;
       parts.forEach(pp=>{ if(!pp.options) return; const pit = state.items.find(x=>x.id===pp.itemId), o = pp.options;
-        const x = bowlExtras(toList(o.garnishIds).length, toList(o.mezeIds).length, toList(o.sauceIds).length), gx = optsGramExtra(o) || 0;
-        o.extraGarnish = x.extraGarnish; o.extraMeze = x.extraMeze; o.extraSauce = x.extraSauce; o.extraGram = gx; o.extra = x.extra + gx; refreshGramText(o); ex += partDelta(pit, o); });
+        const x = bowlExtras(toList(o.garnishIds).length, toList(o.mezeIds).length, toList(o.sauceIds).length);
+        o.extraGarnish = x.extraGarnish; o.extraMeze = x.extraMeze; o.extraSauce = x.extraSauce; o.extra = x.extra; ex += partDelta(pit, o); });
       ex = Math.round(ex*100)/100; if(c.bundle.extra!==ex){ c.bundle.extra = ex; changed = true; }
     }
     if(c.options){
-      const ch = (c.options.kind==='pilav' || c.options.chickenId) ? optById('chicken', c.options.chickenId) : true;   // tavuksuz (etli) bowl olabilir
-      const mt = c.options.meatId ? optById('meat', c.options.meatId) : true;
+      const ch = optById('chicken', c.options.chickenId);
       const bs = c.options.baseId ? optById('base', c.options.baseId) : true, rc = c.options.riceId ? optById('riceType', c.options.riceId) : true, badB = !bs || bs.available===false || !rc || rc.available===false;
       const badG = (c.options.garnishIds||[]).map(id=>optById('garnish', id)).filter(g=>!g || g.available===false);
       const badM = (c.options.mezeIds||[]).map(id=>optById('meze', id)).filter(g=>!g || g.available===false);
       const badS = (c.options.sauceIds||[]).map(id=>optById('sauce', id)).filter(g=>!g || g.available===false);
-      if(badB || !ch || ch.available===false || !mt || mt.available===false || badG.length || badM.length || badS.length){
-        removed.push(c.name + ' (' + [badB? c.options.base : '', (!ch||ch.available===false)? c.options.chicken : '', (!mt||mt.available===false)? c.options.meat : '', ...badG.map(g=>g? g.name : 'malzeme'), ...badM.map(g=>g? g.name : 'meze'), ...badS.map(g=>g? g.name : 'sos')].filter(Boolean).join(', ') + ')');
+      if(badB || !ch || ch.available===false || badG.length || badM.length || badS.length){
+        removed.push(c.name + ' (' + [badB? c.options.base : '', (!ch||ch.available===false)? c.options.chicken : '', ...badG.map(g=>g? g.name : 'malzeme'), ...badM.map(g=>g? g.name : 'meze'), ...badS.map(g=>g? g.name : 'sos')].filter(Boolean).join(', ') + ')');
         delete cart[key]; changed = true; return;
       }
-      // ekstra ücretler güncel fiyatlarla yeniden hesaplanır (yönetici ücreti / gramaj farkını değiştirirse sepet de güncellenir)
-      const gx = optsGramExtra(c.options);
-      if(gx===null){ removed.push(c.name + ' (seçilen gramaj artık yok)'); delete cart[key]; changed = true; return; }
-      const x = bowlExtras((c.options.garnishIds||[]).length, (c.options.mezeIds||[]).length, (c.options.sauceIds||[]).length), ex = x.extra + gx;
-      if(c.options.extra!==ex || c.options.extraGarnish!==x.extraGarnish || c.options.extraMeze!==x.extraMeze || (c.options.extraSauce||0)!==x.extraSauce || (c.options.extraGram||0)!==gx){
-        c.options.extraGarnish = x.extraGarnish; c.options.extraMeze = x.extraMeze; c.options.extraSauce = x.extraSauce; c.options.extraGram = gx; c.options.extra = ex; refreshGramText(c.options); changed = true;
+      // ekstra ücretler güncel fiyatlarla yeniden hesaplanır (yönetici ücreti değiştirirse sepet de güncellenir)
+      const x = bowlExtras((c.options.garnishIds||[]).length, (c.options.mezeIds||[]).length, (c.options.sauceIds||[]).length);
+      if(c.options.extra!==x.extra || c.options.extraGarnish!==x.extraGarnish || c.options.extraMeze!==x.extraMeze || (c.options.extraSauce||0)!==x.extraSauce){
+        c.options.extraGarnish = x.extraGarnish; c.options.extraMeze = x.extraMeze; c.options.extraSauce = x.extraSauce; c.options.extra = x.extra; changed = true;
       }
     }
     const unit = it.price + (c.options ? (Number(c.options.extra)||0) : c.bundle ? (Number(c.bundle.extra)||0) : 0);
@@ -1680,7 +1574,6 @@ function startOrdersListener(){
   ref.on('value', snap=>{                       // tüm siparişler — güvenli dizi dönüşümü
     state.orders = toList(snap.val());
     refreshAdminOrdersUI();
-    if(adminAuthed) backfillLoyalty();          // sadakat: geçmiş tamamlanan siparişler bir kez sayılır
   }, err=>{ showToast('Siparişler okunamadı: ' + err.message); });
   ref.on('child_added', snap=>{
     if(!ordersInitialDone) return;              // açılıştaki mevcut siparişler için ses çalma
@@ -2237,21 +2130,19 @@ function bundleMissing(it){ return bundleParts(it).filter(p=>p.available===false
 function bundleHasCustom(it){ return bundleParts(it).some(isCustomizable); }
 function bundleRegular(it){ return Math.round(bundleParts(it).reduce((t,p)=>t + itemShowPrice(p), 0)*100)/100; }   // ayrı ayrı alınsa
 function bundleNames(it){ return bundleParts(it).map(p=>p.name); }
-function partDelta(pit, o){           // hazır içeriğe göre fazladan ücretli malzeme + gramaj farkı
+function partDelta(pit, o){           // hazır içeriğe göre fazladan ücretli malzeme tutarı
   if(!o) return 0;
-  const gx = Number(o.extraGram)||0;
   const ch = bowlExtras(toList(o.garnishIds).length, toList(o.mezeIds).length, toList(o.sauceIds).length).extra;
   let base = 0;
   if(isReady(pit)){ const p = readyPreset(pit); base = bowlExtras(p.garnish.length, p.meze.length, p.sauce.length).extra; }
-  return Math.max(0, ch - base) + gx;
+  return Math.max(0, ch - base);
 }
 function optsBad(o){                  // seçeneklerde tükenen / silinen malzeme adları
   if(!o) return [];
   const bad = [];
   if(o.baseId){ const b = optById('base', o.baseId); if(!b || b.available===false) bad.push(o.base||'taban'); }
   if(o.riceId){ const r = optById('riceType', o.riceId); if(!r || r.available===false) bad.push(o.base||'pilav'); }
-  if(o.kind==='pilav' || o.chickenId){ const ch = optById('chicken', o.chickenId); if(!ch || ch.available===false) bad.push(o.chicken||'tavuk'); }
-  if(o.meatId){ const m = optById('meat', o.meatId); if(!m || m.available===false) bad.push(o.meat||'et'); }
+  const ch = optById('chicken', o.chickenId); if(!ch || ch.available===false) bad.push(o.chicken||'tavuk');
   [['garnish','garnishIds'],['meze','mezeIds'],['sauce','sauceIds']].forEach(([g,k])=>toList(o[k]).forEach(id=>{ const x = optById(g,id); if(!x || x.available===false) bad.push(x? x.name : 'malzeme'); }));
   return bad;
 }
@@ -2341,13 +2232,11 @@ function openBowlModal(itemId, initQty, mode, preset){
   const it = state.items.find(x=>x.id===itemId);
   if(!it || it.available===false){ showToast('Bu ürün şu an tükendi'); return; }
   mode = mode || (isPilav(it) ? 'pilav' : 'bowl');
-  bowlSel = { itemId, mode, baseId:'', chickenId:'', meatId:'', grams:{ base:'', chicken:'', meat:'' }, ganim:{}, garnish:[], meze:[], sauce:[], customName:'', qty: Math.max(1, Math.min(20, initQty||1)) };
+  bowlSel = { itemId, mode, baseId:'', chickenId:'', garnish:[], meze:[], sauce:[], customName:'', qty: Math.max(1, Math.min(20, initQty||1)) };
   if(preset){                                   // yalnızca hâlâ stokta olan malzemeler seçili gelir
     const ok = (g,id)=>{ const o = optById(g,id); return o && o.available!==false; };
     if(ok('base', preset.baseId) && !riceBlocked(optById('base', preset.baseId))){ bowlSel.baseId = preset.baseId; const r = isRiceBase(optById('base', preset.baseId)) ? pickRice(preset.riceId) : null; bowlSel.riceId = r ? r.id : ''; }
     if(ok('chicken', preset.chickenId)) bowlSel.chickenId = preset.chickenId;
-    if(ok('meat', preset.meatId)) bowlSel.meatId = preset.meatId;
-    GRAM_GROUPS.forEach(g=>{ const id = g==='base'? bowlSel.baseId : g==='chicken'? bowlSel.chickenId : bowlSel.meatId; if(id) bowlSel.grams[g] = pickGram(optById(g, id), (preset.grams||{})[g]); });
     bowlSel.garnish = (preset.garnish||[]).filter(id=>ok('garnish',id)).slice(0, state.options.maxGarnish||4);
     bowlSel.meze = (preset.meze||[]).filter(id=>ok('meze',id));
     bowlSel.sauce = (preset.sauce||[]).filter(id=>ok('sauce',id));
@@ -2374,12 +2263,9 @@ function openBowlModal(itemId, initQty, mode, preset){
       bowlSel.baseId = inp.value;
       if(now){ const r = pickRice(bowlSel.riceId); bowlSel.riceId = r ? r.id : ''; }   // tükenmeyen tür varsayılan seçili gelir
       bowlSel.riceAnim = now && !was ? 'in' : (!now && was && riceTypes().length ? 'out' : '');
-      setGramFor('base', inp.value);
     }
     else if(inp.name==='bowl-rice'){ bowlSel.riceId = inp.value; }
-    else if(inp.name==='bowl-chicken'){ bowlSel.chickenId = inp.value; setGramFor('chicken', inp.value); }
-    else if(inp.name==='bowl-meat'){ bowlSel.meatId = inp.value; setGramFor('meat', inp.value); }
-    else if(/^bowl-gram-/.test(inp.name)){ bowlSel.grams[inp.name.slice(10)] = inp.value; }
+    else if(inp.name==='bowl-chicken'){ bowlSel.chickenId = inp.value; }
     else if(inp.name==='bowl-garnish'){
       const max = state.options.maxGarnish||4;
       if(inp.checked){
@@ -2404,36 +2290,6 @@ function openBowlModal(itemId, initQty, mode, preset){
   });
   renderBowl();
 }
-/* seçim değişince o adımın gramajı: önceki seçim yeni listede varsa korunur, yoksa ilk gramaj */
-function setGramFor(g, id){
-  const prev = g==='base' ? bowlSel._pb : g==='chicken' ? bowlSel._pc : bowlSel._pm;
-  const o = id ? optById(g, id) : null, had = !!prev && gramsOf(optById(g, prev)).length>0, has = gramsOf(o).length>0;
-  bowlSel.grams[g] = o ? pickGram(o, bowlSel.grams[g]) : '';
-  bowlSel.ganim[g] = has && !had ? 'in' : (!has && had ? 'out' : '');
-  if(g==='base') bowlSel._pb = id; else if(g==='chicken') bowlSel._pc = id; else bowlSel._pm = id;
-}
-/* Gramaj seçimi: seçili tabanın / tavuğun / etin altında yumuşak açılan sekme */
-function gramSubHtml(g){
-  if(!bowlSel) return '';
-  const id = g==='base' ? bowlSel.baseId : g==='chicken' ? bowlSel.chickenId : bowlSel.meatId, o = id ? optById(g, id) : null, list = gramsOf(o);
-  const anim = bowlSel.ganim[g] || ''; bowlSel.ganim[g] = '';
-  if(!list.length){ return anim==='out' ? `<div class="rice-sub gram-sub anim-out" aria-hidden="true"></div>` : ''; }
-  if(g==='base'){ bowlSel._pb = id; } else if(g==='chicken'){ bowlSel._pc = id; } else { bowlSel._pm = id; }
-  const label = g==='base' ? (isRiceBase(o) ? 'Pilav' : o.name) : o.name;
-  return `<div class="rice-sub gram-sub open ${anim==='in'?'anim-in':''}"><div class="rice-in gram-in">
-    <div class="rice-h">⚖️ ${escapeHtml(label)} kaç gram olsun? <small>Standart ${escapeHtml(gramStd(o))}</small></div>
-    <div class="gram-chips" role="radiogroup" aria-label="${escapeHtml(label)} gramajı">${list.map(v=>{ const sel = bowlSel.grams[g]===v, p = gramPrice(o, v), std = v===gramStd(o);
-      return `<label class="gram-chip ${sel?'sel':''}"><input type="radio" name="bowl-gram-${g}" value="${escapeHtml(v)}" ${sel?'checked':''}><span>${escapeHtml(v)}</span><small class="gc-p ${std?'std':''}">${std? 'Standart' : p>0? '+' + fmtPrice(p) : 'Ücretsiz'}</small></label>`; }).join('')}</div>
-  </div></div>`;
-}
-function gramRowsHtml(){
-  if(!bowlSel) return ''; const gr = bowlSel.grams || {}, pilav = bowlSel.mode==='pilav', rows = [];
-  [['base', bowlSel.baseId], ['chicken', bowlSel.chickenId], ['meat', bowlSel.meatId]].forEach(([g,id])=>{
-    if(!id || (pilav && g!=='chicken')) return; const o = optById(g, id), p = o ? gramPrice(o, gr[g]) : 0;
-    if(p>0) rows.push(`<div class="bs-row x"><span>${escapeHtml(o.name)} ${escapeHtml(gr[g])} (standart ${escapeHtml(gramStd(o))})</span><span class="num">+${fmtPrice(p)}</span></div>`);
-  });
-  return rows.join('');
-}
 function renderBowl(){
   const root = document.getElementById('bowl-root'); if(!root || !bowlSel) return;
   const it = state.items.find(x=>x.id===bowlSel.itemId);
@@ -2448,9 +2304,6 @@ function renderBowl(){
   }
   const ch = optById('chicken', bowlSel.chickenId);
   if(bowlSel.chickenId && (!ch || ch.available===false)){ showToast((ch?ch.name:'Seçtiğiniz sos')+' az önce tükendi, lütfen başka bir çeşit seçin'); bowlSel.chickenId=''; }
-  const mt = optById('meat', bowlSel.meatId);
-  if(bowlSel.meatId && (!mt || mt.available===false)){ showToast((mt?mt.name:'Seçtiğiniz et')+' az önce tükendi'); bowlSel.meatId=''; bowlSel.grams.meat=''; }
-  GRAM_GROUPS.forEach(g=>{ const id = g==='base'? bowlSel.baseId : g==='chicken'? bowlSel.chickenId : bowlSel.meatId; if(id) bowlSel.grams[g] = pickGram(optById(g, id), bowlSel.grams[g]); });
   const lost = bowlSel.garnish.map(id=>optById('garnish', id)).filter(g=>!g || g.available===false);
   if(lost.length){ showToast(lost.map(g=>g?g.name:'Bir garnitür').join(', ')+' az önce tükendi'); bowlSel.garnish = bowlSel.garnish.filter(id=>{ const g=optById('garnish',id); return g && g.available!==false; }); }
   const lostM = bowlSel.meze.map(id=>optById('meze', id)).filter(g=>!g || g.available===false);
@@ -2467,7 +2320,7 @@ function renderBowl(){
   const tile = (type, group, o)=>{
     const sold = o.available===false || (group==='bowl-base' && riceBlocked(o));
     const list = group==='bowl-meze' ? bowlSel.meze : group==='bowl-sauce' ? bowlSel.sauce : bowlSel.garnish;
-    const sel = group==='bowl-base' ? bowlSel.baseId===o.id : group==='bowl-meat' ? bowlSel.meatId===o.id : type==='radio' ? bowlSel.chickenId===o.id : list.includes(o.id);
+    const sel = group==='bowl-base' ? bowlSel.baseId===o.id : type==='radio' ? bowlSel.chickenId===o.id : list.includes(o.id);
     const limit = group==='bowl-garnish' && !sel && !sold && nG>=max;
     // ücretsiz kota dolduysa: seçili ücretli olanlarda ve yeni seçilecek olanlarda ek ücret rozeti
     let extra = '';
@@ -2483,8 +2336,6 @@ function renderBowl(){
     </label>`;
   };
   const freeTxt = (n, word)=> n>0 ? `İlk ${n} ${word} ücretsiz` : `Her ${word} ücretli`;
-  const meats = toList(opts.meat), protOk = !!(bowlSel.chickenId || bowlSel.meatId);
-  const noneTile = (group, text, sel)=>`<label class="opt radio none-opt ${sel?'sel':''}"><input type="radio" name="${group}" value="" ${sel?'checked':''}><span class="opt-mark"></span><span class="opt-name">${text}</span></label>`;
   const bF = bowlSel.bundle && bundleFlow, bIt = bF && state.items.find(x=>x.id===bundleFlow.id);
   root.innerHTML = `
     ${bF && bIt? `<div class="bd-banner"><span class="bd-ico">🍱</span><div><b>${escapeHtml(bIt.name)}</b> · ${bundleFlow.idx+1}/${bundleFlow.steps.length}. adım
@@ -2496,34 +2347,26 @@ function renderBowl(){
     ${pilav? '' : `<div class="opt-step">
       <div class="opt-title"><span class="opt-num">0</span><div><h4>Tabanınızı Seçin</h4><small>Tek seçim</small></div>
         <span class="opt-badge ${bowlSel.baseId?'ok':'req'}">${bowlSel.baseId?'✓ Seçildi':'Zorunlu'}</span></div>
-      <div class="opt-grid" role="radiogroup">${(opts.base||[]).length? baseSorted().map(o=>tile('radio','bowl-base',o)).join('') : '<div class="opt-empty">Henüz taban eklenmemiş.</div>'}</div>
+      <div class="opt-grid" role="radiogroup">${(opts.base||[]).length? opts.base.map(o=>tile('radio','bowl-base',o)).join('') : '<div class="opt-empty">Henüz taban eklenmemiş.</div>'}</div>
       ${riceSubHtml()}
-      ${gramSubHtml('base')}
     </div>`}
     <div class="opt-step">
-      <div class="opt-title"><span class="opt-num">1</span><div><h4>Tavuk Çeşidini Seçin</h4><small>${pilav || !meats.length ? 'Tek seçim' : 'Tek seçim · tavuk veya et seçin'}</small></div>
-        <span class="opt-badge ${bowlSel.chickenId?'ok': protOk? '' : 'req'}">${bowlSel.chickenId?'✓ Seçildi': protOk? 'Tavuksuz' : 'Zorunlu'}</span></div>
-      <div class="opt-grid" role="radiogroup">${opts.chicken.length? opts.chicken.map(o=>tile('radio','bowl-chicken',o)).join('') : '<div class="opt-empty">Henüz tavuk çeşidi eklenmemiş.</div>'}${!pilav && meats.length? noneTile('bowl-chicken', 'Tavuksuz', !bowlSel.chickenId) : ''}</div>
-      ${gramSubHtml('chicken')}
+      <div class="opt-title"><span class="opt-num">1</span><div><h4>Tavuk Çeşidini Seçin</h4><small>Tek seçim</small></div>
+        <span class="opt-badge ${bowlSel.chickenId?'ok':'req'}">${bowlSel.chickenId?'✓ Seçildi':'Zorunlu'}</span></div>
+      <div class="opt-grid" role="radiogroup">${opts.chicken.length? opts.chicken.map(o=>tile('radio','bowl-chicken',o)).join('') : '<div class="opt-empty">Henüz tavuk çeşidi eklenmemiş.</div>'}</div>
     </div>
-    ${pilav || !meats.length? '' : `<div class="opt-step">
-      <div class="opt-title"><span class="opt-num">2</span><div><h4>Et Seçimi</h4><small>Köfte vb. · tek seçim · isteğe bağlı</small></div>
-        <span class="opt-badge ${bowlSel.meatId?'ok':''}">${bowlSel.meatId?'✓ Seçildi':'İsteğe bağlı'}</span></div>
-      <div class="opt-grid" role="radiogroup">${meats.map(o=>tile('radio','bowl-meat',o)).join('')}${noneTile('bowl-meat', 'Et istemiyorum', !bowlSel.meatId)}</div>
-      ${gramSubHtml('meat')}
-    </div>`}
     ${pilav? '' : `<div class="opt-step">
-      <div class="opt-title"><span class="opt-num">${meats.length? 3 : 2}</span><div><h4>Garnitür Çeşitlerini Seçin</h4><small>${freeTxt(freeG,'garnitür')}${pG>0? ', sonrası +'+fmtPrice(pG):''} · en fazla ${max}</small></div>
+      <div class="opt-title"><span class="opt-num">2</span><div><h4>Garnitür Çeşitlerini Seçin</h4><small>${freeTxt(freeG,'garnitür')}${pG>0? ', sonrası +'+fmtPrice(pG):''} · en fazla ${max}</small></div>
         <span class="opt-badge ${nG? 'ok':''}">${nG}/${max}</span></div>
       <div class="opt-grid">${opts.garnish.length? opts.garnish.map(o=>tile('check','bowl-garnish',o)).join('') : '<div class="opt-empty">Henüz garnitür eklenmemiş.</div>'}</div>
     </div>
     <div class="opt-step">
-      <div class="opt-title"><span class="opt-num">${meats.length? 4 : 3}</span><div><h4>Meze Seçimi</h4><small>${freeTxt(freeM,'meze')}${pM>0? ', sonrası +'+fmtPrice(pM):''} · isteğe bağlı</small></div>
+      <div class="opt-title"><span class="opt-num">3</span><div><h4>Meze Seçimi</h4><small>${freeTxt(freeM,'meze')}${pM>0? ', sonrası +'+fmtPrice(pM):''} · isteğe bağlı</small></div>
         <span class="opt-badge ${nM? 'ok':''}">${nM? nM+' meze' : 'İsteğe bağlı'}</span></div>
       <div class="opt-grid">${(opts.meze||[]).length? opts.meze.map(o=>tile('check','bowl-meze',o)).join('') : '<div class="opt-empty">Henüz meze eklenmemiş.</div>'}</div>
     </div>`}
     <div class="opt-step">
-      <div class="opt-title"><span class="opt-num">${pilav? 2 : meats.length? 5 : 4}</span><div><h4>Sos Seçimi</h4><small>${freeTxt(freeS,'sos')}${pS>0? ', sonrası +'+fmtPrice(pS):''} · isteğe bağlı</small></div>
+      <div class="opt-title"><span class="opt-num">${pilav? 2 : 4}</span><div><h4>Sos Seçimi</h4><small>${freeTxt(freeS,'sos')}${pS>0? ', sonrası +'+fmtPrice(pS):''} · isteğe bağlı</small></div>
         <span class="opt-badge ${nS? 'ok':''}">${nS? nS+' sos' : 'İsteğe bağlı'}</span></div>
       <div class="opt-grid">${(opts.sauce||[]).length? opts.sauce.map(o=>tile('check','bowl-sauce',o)).join('') : '<div class="opt-empty">Henüz sos eklenmemiş.</div>'}</div>
     </div>`;
@@ -2534,8 +2377,7 @@ function renderBowl(){
       ${x.extraGarnish? `<div class="bs-row x"><span>Ekstra garnitür (${x.paidG} × ${fmtPrice(pG)})</span><span class="num">+${fmtPrice(x.extraGarnish)}</span></div>`:''}
       ${x.extraMeze? `<div class="bs-row x"><span>Ekstra meze (${x.paidM} × ${fmtPrice(pM)})</span><span class="num">+${fmtPrice(x.extraMeze)}</span></div>`:''}
       ${x.extraSauce? `<div class="bs-row x"><span>Ekstra sos (${x.paidS} × ${fmtPrice(pS)})</span><span class="num">+${fmtPrice(x.extraSauce)}</span></div>`:''}
-      ${gramRowsHtml()}
-      <div class="bs-row t"><span>1 adet</span><span class="num">${fmtPrice(it.price + x.extra + selGramExtra(bowlSel))}</span></div>
+      <div class="bs-row t"><span>1 adet</span><span class="num">${fmtPrice(it.price + x.extra)}</span></div>
     </div>`;
   renderBowlFoot();
 }
@@ -2548,20 +2390,20 @@ function renderBowlFoot(){
   renderBowlNameHint();
   const it = bowlSel && state.items.find(x=>x.id===bowlSel.itemId); if(!it) return;
   const q = document.getElementById('bowl-qty'); if(q) q.textContent = bowlSel.qty;
-  const t = document.getElementById('bowl-total'); if(t) t.textContent = fmtPrice((it.price + bowlExtras(bowlSel.garnish.length, bowlSel.meze.length, bowlSel.sauce.length).extra + selGramExtra(bowlSel)) * bowlSel.qty);
+  const t = document.getElementById('bowl-total'); if(t) t.textContent = fmtPrice((it.price + bowlExtras(bowlSel.garnish.length, bowlSel.meze.length, bowlSel.sauce.length).extra) * bowlSel.qty);
   const pilav = bowlSel.mode==='pilav';
-  const ready = pilav ? !!bowlSel.chickenId : !!(bowlSel.baseId && (bowlSel.chickenId || bowlSel.meatId));
+  const ready = (pilav || bowlSel.baseId) && bowlSel.chickenId;
   const b = document.getElementById('bowl-add'); if(b) b.disabled = !ready;
   if(bowlSel.bundle && bundleFlow){        // menü adımı: adet yok, fiyat = menü fiyatı + fazladan ücretli malzemeler
     const F = bundleFlow, bit = state.items.find(x=>x.id===F.id), st = document.querySelector('.bowl-foot .stepper');
     if(st) st.style.display = 'none';
     let base = 0; if(isReady(it)){ const pr = readyPreset(it); base = bowlExtras(pr.garnish.length, pr.meze.length, pr.sauce.length).extra; }
-    const d = Math.max(0, bowlExtras(bowlSel.garnish.length, bowlSel.meze.length, bowlSel.sauce.length).extra - base) + selGramExtra(bowlSel);
+    const d = Math.max(0, bowlExtras(bowlSel.garnish.length, bowlSel.meze.length, bowlSel.sauce.length).extra - base);
     if(t) t.textContent = fmtPrice(((bit? bit.price : 0) + bundleExtraSoFar(bowlSel.bundle.pi) + d) * F.qty);
     const l2 = document.getElementById('bowl-add-label');
     if(l2 && ready){ l2.textContent = F.idx < F.steps.length-1 ? 'Devam › (' + (F.idx+1) + '/' + F.steps.length + ')' : 'Menüyü Sepete Ekle'; return; }
   }
-  const l = document.getElementById('bowl-add-label'); if(l) l.textContent = ready ? 'Sepete Ekle' : (!pilav && !bowlSel.baseId) ? 'Önce taban seçin' : pilav ? 'Tavuk çeşidi seçin' : (toList(state.options.meat).length ? 'Tavuk veya et seçin' : 'Şimdi tavuk seçin');
+  const l = document.getElementById('bowl-add-label'); if(l) l.textContent = ready ? 'Sepete Ekle' : (!pilav && !bowlSel.baseId) ? 'Önce taban seçin' : pilav ? 'Tavuk çeşidi seçin' : 'Şimdi tavuk seçin';
 }
 /* Seçimden sepet satırı seçeneklerini üretir: { options, x } veya { error } */
 /* Pilav seçilince yumuşak açılan Basmati / Baldo alt seçenekleri */
@@ -2586,27 +2428,20 @@ function buildBowlOptions(it, sel){
     rice = pickRice(sel.riceId);
     if(!rice) return { error:'Basmati ve Baldo şu an tükendi, lütfen başka bir taban seçin' };
   }
-  const ch = sel.chickenId ? optById('chicken', sel.chickenId) : null;
-  if(sel.chickenId && (!ch || ch.available===false)) return { error:'Seçtiğiniz tavuk çeşidi tükendi' };
-  const mt = (!pilav && sel.meatId) ? optById('meat', sel.meatId) : null;
-  if(!pilav && sel.meatId && (!mt || mt.available===false)) return { error:'Seçtiğiniz et çeşidi tükendi' };
-  if(pilav ? !ch : !(ch || mt)) return { error: pilav || !toList(state.options.meat).length ? 'Lütfen bir tavuk çeşidi seçin' : 'Lütfen bir tavuk veya et çeşidi seçin' };
-  const gr = sel.grams || {}, gB = bs ? pickGram(bs, gr.base) : '', gC = ch ? pickGram(ch, gr.chicken) : '', gM = mt ? pickGram(mt, gr.meat) : '';
-  const pB = bs ? gramPrice(bs, gB) : 0, pC = ch ? gramPrice(ch, gC) : 0, pM = mt ? gramPrice(mt, gM) : 0;
+  const ch = optById('chicken', sel.chickenId);
+  if(!ch || ch.available===false) return { error:'Lütfen bir tavuk çeşidi seçin' };
   const gs = pilav ? [] : sel.garnish.map(id=>optById('garnish', id)).filter(g=>g && g.available!==false);
   const ms = pilav ? [] : sel.meze.map(id=>optById('meze', id)).filter(g=>g && g.available!==false);
   const ss = sel.sauce.map(id=>optById('sauce', id)).filter(g=>g && g.available!==false);
-  const x0 = bowlExtras(gs.length, ms.length, ss.length), xg = Math.round(((pilav? 0 : pB + pM) + pC)*100)/100;
-  const x = Object.assign({}, x0, { extraGram: xg, extra: x0.extra + xg });   // gramaj farkı toplam ekstraya eklenir
+  const x = bowlExtras(gs.length, ms.length, ss.length);
   const options = pilav
-    ? { kind:'pilav', chickenId: ch.id, chicken: withG(ch.name, gC, pC), ...(gC? { chickenGram:gC } : {}), sauceIds: ss.map(g=>g.id), sauce: ss.map(g=>g.name), extraSauce: x.extraSauce, extraGram: x.extraGram, extra: x.extra }
-    : { kind:'bowl', baseId: bs.id, base: withG(rice ? bs.name + ' (' + rice.name + ')' : bs.name, gB, pB), ...(rice? { riceId: rice.id, rice: rice.name } : {}), ...(gB? { baseGram:gB } : {}),
-        chickenId: ch? ch.id : '', chicken: ch? withG(ch.name, gC, pC) : '', ...(gC? { chickenGram:gC } : {}), ...(mt? { meatId: mt.id, meat: withG(mt.name, gM, pM) } : {}), ...(gM? { meatGram:gM } : {}), garnishIds: gs.map(g=>g.id), garnish: gs.map(g=>g.name),
+    ? { kind:'pilav', chickenId: ch.id, chicken: ch.name, sauceIds: ss.map(g=>g.id), sauce: ss.map(g=>g.name), extraSauce: x.extraSauce, extra: x.extra }
+    : { kind:'bowl', baseId: bs.id, base: rice ? bs.name + ' (' + rice.name + ')' : bs.name, ...(rice? { riceId: rice.id, rice: rice.name } : {}), chickenId: ch.id, chicken: ch.name, garnishIds: gs.map(g=>g.id), garnish: gs.map(g=>g.name),
         mezeIds: ms.map(g=>g.id), meze: ms.map(g=>g.name), sauceIds: ss.map(g=>g.id), sauce: ss.map(g=>g.name),
-        extraGarnish: x.extraGarnish, extraMeze: x.extraMeze, extraSauce: x.extraSauce, extraGram: x.extraGram, extra: x.extra };
+        extraGarnish: x.extraGarnish, extraMeze: x.extraMeze, extraSauce: x.extraSauce, extra: x.extra };
   if(isReady(it) && !pilav){                  // mutfak için: hazır haliyle mi, değiştirilerek mi?
     const p = readyPreset(it), same = (a,b)=> a.slice().sort().join(',')===b.slice().sort().join(',');
-    options.ready = (bs.id===p.baseId && (ch? ch.id : '')===p.chickenId && !mt && same(options.garnishIds,p.garnish) && same(options.mezeIds,p.meze) && same(options.sauceIds,p.sauce) && !x.extraGram) ? 'hazir' : 'degisti';
+    options.ready = (bs.id===p.baseId && ch.id===p.chickenId && same(options.garnishIds,p.garnish) && same(options.mezeIds,p.meze) && same(options.sauceIds,p.sauce)) ? 'hazir' : 'degisti';
   }
   return { options, x };
 }
@@ -2863,74 +2698,6 @@ function phoneKey(phone, code){                 // aynı numara her yazımda ayn
   const d = normPhone(phone), base = 'rm|' + normCode(code) + '|' + d;
   return 'p' + cyrb53(base, 7) + cyrb53(base, 1911);
 }
-/* ============ OTOMATİK SADAKAT: her 5 tamamlanan siparişten sonra bir sonraki siparişe %50 indirim ============
-   loyalty/<telefon-anahtarı> = { count: 0-4, reward: true/false, total, rewards, usedAt }
-   · Sayaç, sipariş "Tamamlandı" yapılınca (mutfak veya kurye) artar; indirimli sipariş sayaca girmez.
-   · 5'e ulaşınca reward açılır, sayaç 0'dan yeni döngüye başlar. İndirim kullanılınca reward kapanır.
-   · İndirimli sipariş iptal edilirse hak geri verilir. Telefon numarası düz metin olarak saklanmaz. */
-const LOYALTY_EVERY = 5, LOYALTY_PCT = 50;
-function loyaltyKey(phone){ return phoneKey(phone, 'SADAKAT'); }
-let cartLoyalty = null;    // { phone, count, reward }
-async function fetchLoyalty(phone){
-  if(!fbRef || !validPhone(phone)) return null;
-  try{ const snap = await withTimeout(fbRef.child('loyalty').child(loyaltyKey(phone)).once('value'), 8000); const v = snap.val() || {};
-       return { phone: normPhone(phone), count: Math.max(0, Number(v.count)||0), reward: v.reward===true }; }
-  catch(e){ return null; }
-}
-async function loyaltyAdjust(phone, fn){        // okuma + yazma (aynı anda iki güncelleme nadir; transaction varsa onu kullan)
-  if(!fbRef || !validPhone(phone)) return;
-  const ref = fbRef.child('loyalty').child(loyaltyKey(phone));
-  if(ref.transaction){ try{ await ref.transaction(v=>fn(Object.assign({ count:0, reward:false, total:0, rewards:0 }, v||{}))); }catch(e){} return; }
-  try{ const v = (await ref.once('value')).val(); await ref.set(fn(Object.assign({ count:0, reward:false, total:0, rewards:0 }, v||{}))); }catch(e){}
-}
-function loyaltyOnStatus(o, status){
-  if(!o || !o.phone || !validPhone(o.phone) || !fbRef) return;
-  const ref = fbRef.child('orders').child(o.id);
-  if(status==='tamamlandi' && !o.loyaltyCounted && !o.loyalty){         // indirimli sipariş döngüye sayılmaz
-    o.loyaltyCounted = true; ref.child('loyaltyCounted').set(true).catch(()=>{});
-    loyaltyAdjust(o.phone, v=>{ v.total = (Number(v.total)||0) + 1; v.count = (Number(v.count)||0) + 1;
-      if(v.count >= LOYALTY_EVERY){ v.count = 0; v.reward = true; v.rewards = (Number(v.rewards)||0) + 1; v.rewardAt = new Date().toISOString(); }
-      return v; });
-  } else if(status==='iptal' && o.loyalty && !o.loyaltyRestored){       // indirimli sipariş iptal → hak geri
-    o.loyaltyRestored = true; ref.child('loyaltyRestored').set(true).catch(()=>{});
-    loyaltyAdjust(o.phone, v=>{ v.reward = true; return v; });
-  } else if(status==='iptal' && o.loyaltyCounted && !o.loyaltyUncounted){   // tamamlanmışken iptal edildiyse sayaçtan düş
-    o.loyaltyUncounted = true; ref.child('loyaltyUncounted').set(true).catch(()=>{});
-    loyaltyAdjust(o.phone, v=>{ if(v.count>0) v.count--; v.total = Math.max(0, (Number(v.total)||0) - 1); return v; });
-  }
-}
-/* İlk kurulum: geçmişte tamamlanmış siparişler telefon numarasına göre bir kez sayılır */
-function backfillLoyalty(){
-  if(!fbRef || !adminAuthed || state.settings.loyaltyInit) return;
-  const orders = getOrders(); if(!orders.length) return;
-  state.settings.loyaltyInit = true; fbRef.child('settings').child('loyaltyInit').set(true).catch(()=>{});
-  const per = {}, upd = {};
-  orders.forEach(o=>{ if(!o || o.status!=='tamamlandi' || o.loyaltyCounted || o.loyalty || !o.phone || !validPhone(o.phone)) return;
-    const k = loyaltyKey(o.phone); per[k] = (per[k]||0) + 1; o.loyaltyCounted = true; upd['orders/' + o.id + '/loyaltyCounted'] = true; });
-  Object.keys(per).forEach(k=>{ const n = per[k]; upd['loyalty/' + k] = { count: n % LOYALTY_EVERY, reward: n >= LOYALTY_EVERY, total: n, rewards: n >= LOYALTY_EVERY ? 1 : 0, backfilled: true }; });
-  if(Object.keys(upd).length) fbRef.update(upd).catch(()=>{});
-}
-function loyaltyActive(){ const p = document.getElementById('cart-phone'); return !!(cartLoyalty && cartLoyalty.reward && p && validPhone(p.value) && normPhone(p.value)===cartLoyalty.phone); }
-function cartDiscount(sub){ return loyaltyActive() ? Math.round(sub * LOYALTY_PCT) / 100 : couponDiscount(sub); }
-function renderLoyaltyBox(){
-  const box = document.getElementById('loyalty-box'); if(!box) return;
-  const p = document.getElementById('cart-phone');
-  if(!cartLoyalty || !p || !validPhone(p.value) || normPhone(p.value)!==cartLoyalty.phone){ box.innerHTML = ''; return; }
-  const L = cartLoyalty;
-  if(L.reward){ box.innerHTML = `<div class="loy-box win"><span class="loy-ico">🎁</span><div><b>Sadakat hediyen hazır: bu siparişte %${LOYALTY_PCT} indirim!</b><small>${LOYALTY_EVERY} siparişini tamamladığın için otomatik uygulandı.${appliedCoupon? ' Kupon bu indirimle birleşmez; kuponun kaybolmaz.' : ''}</small></div></div>`; return; }
-  const left = LOYALTY_EVERY - L.count;
-  box.innerHTML = `<div class="loy-box"><span class="loy-ico">⭐</span><div><b>${L.count}/${LOYALTY_EVERY} sipariş</b><small>${left} sipariş daha tamamlanınca bir sonraki siparişine %${LOYALTY_PCT} indirim!</small>
-    <span class="loy-dots">${Array.from({length:LOYALTY_EVERY},(_,i)=>`<i class="${i<L.count?'on':''}"></i>`).join('')}</span></div></div>`;
-}
-let loyaltyTimer = null;
-function checkLoyaltyForPhone(){
-  clearTimeout(loyaltyTimer);
-  loyaltyTimer = setTimeout(async ()=>{
-    const p = document.getElementById('cart-phone'); if(!p || !validPhone(p.value)){ renderLoyaltyBox(); return; }
-    const L = await fetchLoyalty(p.value);
-    if(L && p.value && normPhone(p.value)===L.phone){ cartLoyalty = L; renderLoyaltyBox(); renderCartLines(); }
-  }, 400);
-}
 function couponLabel(c){ return c ? (c.type==='amount' ? fmtPrice(c.value)+' indirim' : '%'+c.value+' indirim') : ''; }
 function couponDiscount(sub){
   const c = appliedCoupon; if(!c || !(sub>0)) return 0;
@@ -3042,7 +2809,6 @@ function openCartModal(){
         <label class="pay-opt"><input type="radio" name="cart-pay" value="nakit" ${cust.pay==='nakit'?'checked':''}><span>💵 Nakit</span></label>
         <label class="pay-opt"><input type="radio" name="cart-pay" value="iban" ${cust.pay==='iban'?'checked':''}><span>🏦 IBAN / Havale</span></label>
       </div><div class="hint" id="pay-hint">Nakit: teslimatta kuryeye ödenir. IBAN / Havale: hesap bilgilerimiz aşağıda görünür.</div><div id="iban-slot">${cust.pay==='iban'? ibanBoxHtml() : ''}</div></div>
-    <div id="loyalty-box"></div>
     <div class="field coupon-field" style="margin:12px 0 4px;"><label for="cart-coupon">İndirim Kuponu</label>
       <div id="coupon-box"></div><div class="hint" id="coupon-hint"></div></div>`;
   const foot = `<div class="send-wrap"><div id="cart-closed" role="alert"></div><button type="button" class="btn btn-primary btn-block btn-lg" id="cart-send"><span>Siparişi Onayla</span><span class="btn-sub num" id="cart-send-total"></span></button></div>`;
@@ -3066,11 +2832,9 @@ function openCartModal(){
     if(d[0]==='9'){ if(d.length>=12) ph.value = fmtPhone(d); return; }   // +90 / 90 ile yazılıyorsa tamamlanınca çevir
     if(d[0]==='5') d = '0' + d;                                          // başa 0 yazılmadıysa ekle
     ph.value = d ? fmtPhone(d) : '';
-    if(validPhone(ph.value)){ const h = document.getElementById('phone-hint'); if(h){ h.textContent = 'Siparişinizle ilgili sizi arayabilmemiz için.'; h.style.color = ''; } recheckCouponForPhone(); checkLoyaltyForPhone(); }
-    else renderLoyaltyBox();
+    if(validPhone(ph.value)){ const h = document.getElementById('phone-hint'); if(h){ h.textContent = 'Siparişinizle ilgili sizi arayabilmemiz için.'; h.style.color = ''; } recheckCouponForPhone(); }
   });
   if(appliedCoupon && validPhone(ph.value)) recheckCouponForPhone();
-  if(validPhone(ph.value)) checkLoyaltyForPhone();
   document.getElementById('cart-send').addEventListener('click', sendOrder);
 }
 function renderCartLines(){
@@ -3086,10 +2850,10 @@ function renderCartLines(){
         <div class="stepper sm"><button type="button" data-c-dec="${escapeHtml(id)}" aria-label="Azalt">${ICONS.minus}</button><span class="q">${c.qty}</span><button type="button" data-c-inc="${escapeHtml(id)}" aria-label="Arttır">${ICONS.plus}</button></div>
       </div></div>`;
   }).join('');
-  const sub = cartTotal(), disc = cartDiscount(sub), total = fmtPrice(sub - disc);
+  const sub = cartTotal(), disc = couponDiscount(sub), total = fmtPrice(sub - disc);
   document.getElementById('cart-sub').textContent = fmtPrice(sub);
   const dr = document.getElementById('cart-disc-row');
-  if(dr){ dr.hidden = !disc; if(disc){ document.getElementById('cart-disc-label').textContent = loyaltyActive() ? '🎁 Sadakat İndirimi (%' + LOYALTY_PCT + ')' : '🎟️ İndirim (' + appliedCoupon.code + ' · ' + couponLabel(appliedCoupon) + ')'; document.getElementById('cart-disc').textContent = '−' + fmtPrice(disc); } }
+  if(dr){ dr.hidden = !disc; if(disc){ document.getElementById('cart-disc-label').textContent = '🎟️ İndirim (' + appliedCoupon.code + ' · ' + couponLabel(appliedCoupon) + ')'; document.getElementById('cart-disc').textContent = '−' + fmtPrice(disc); } }
   document.getElementById('cart-total').textContent = total;
   document.getElementById('cart-send-total').textContent = total;
   const cc = document.getElementById('cart-closed');   // acil kapatma canlı uyarısı
@@ -3117,8 +2881,6 @@ function orderOpts(co){
   if(co.ready) o.ready = co.ready;   // hazır bowl (olduğu gibi / değiştirildi)
   if(co.base) o.base = co.base;
   if(co.rice) o.rice = co.rice;   // Basmati / Baldo
-  if(co.meat) o.meat = co.meat;   // Etler (Köfte vb.)
-  if(co.baseGram) o.baseGram = co.baseGram; if(co.chickenGram) o.chickenGram = co.chickenGram; if(co.meatGram) o.meatGram = co.meatGram;
   if((co.meze||[]).length) o.meze = co.meze;
   if((co.sauce||[]).length) o.sauce = co.sauce;
   if(co.extra){ o.extraGarnish = co.extraGarnish||0; o.extraMeze = co.extraMeze||0; o.extraSauce = co.extraSauce||0; o.extra = co.extra; }
@@ -3167,13 +2929,8 @@ async function sendOrder(){
   const btn = document.getElementById('cart-send'); if(btn){ btn.disabled = true; btn.dataset.sending = '1'; }   // çift tıklamayla mükerrer sipariş olmasın
   const unlockBtn = ()=>{ if(btn){ delete btn.dataset.sending; btn.disabled = false; } };
   // KUPON: son kontrol — hâlâ aktif mi, bu telefonla daha önce kullanıldı mı?
-  let coupon = null, loyaltyUse = false;
-  if(cartLoyalty && cartLoyalty.reward && normPhone(phone)===cartLoyalty.phone){   // SADAKAT: son kontrol — hak hâlâ duruyor mu?
-    const L = await fetchLoyalty(phone);
-    if(L && L.reward) loyaltyUse = true;
-    else { cartLoyalty = L; renderLoyaltyBox(); renderCartLines(); showToast('Sadakat indirimi bu numarada artık görünmüyor; yeni toplamı kontrol edip tekrar onaylayın.'); unlockBtn(); return; }
-  }
-  if(appliedCoupon && !loyaltyUse){
+  let coupon = null;
+  if(appliedCoupon){
     const r = await checkCoupon(appliedCoupon.code, phone);
     if(!r.ok){
       removeCoupon(); setCouponHint(r.reason + ' İndirim kaldırıldı; yeni toplamı kontrol edip tekrar onaylayın.', 'bad');
@@ -3185,7 +2942,7 @@ async function sendOrder(){
   }
   if(isOrderingClosed()){ unlockBtn(); showClosedAlert(); return; }   // kontrol sırasında dükkan kapandıysa
   const shareGeo = (document.getElementById('cart-geo') && document.getElementById('cart-geo').checked && geoPos) ? geoPos : null;   // müşteri onayıyla
-  const subtotal = cartTotal(), discount = loyaltyUse ? Math.round(subtotal * LOYALTY_PCT) / 100 : couponDiscount(subtotal);
+  const subtotal = cartTotal(), discount = couponDiscount(subtotal);
   const total = Math.round((subtotal - discount)*100)/100;
   const order = {
     id: uid('ord'),
@@ -3194,7 +2951,7 @@ async function sendOrder(){
     total,
     customerName: name,
     phone: phone,
-    ...(loyaltyUse? { subtotal, discount, loyalty: { pct: LOYALTY_PCT } } : coupon? { subtotal, discount, coupon: { code: coupon.code, type: coupon.type, value: coupon.value } } : {}),
+    ...(coupon? { subtotal, discount, coupon: { code: coupon.code, type: coupon.type, value: coupon.value } } : {}),
     address: address,
     payment, source: 'online',
     ...(shareGeo? { geo: { lat: +shareGeo.lat.toFixed(6), lng: +shareGeo.lng.toFixed(6), acc: Math.round(shareGeo.acc||0) } } : {}),
@@ -3202,11 +2959,7 @@ async function sendOrder(){
     status: 'yeni'
   };
   if(!pushOrder(order)){ if(btn){ btn.disabled = false; delete btn.dataset.sending; } return; }   // bağlantı yoksa sepet korunur
-  if(loyaltyUse){                                                    // hak kullanıldı → yeni döngü
-    loyaltyAdjust(phone, v=>{ v.reward = false; v.usedAt = order.createdAt; v.usedOrder = order.id; return v; });
-    cartLoyalty = null;
-  }
-  if(coupon && !loyaltyUse){                                         // bu telefon için kupon kullanıldı olarak işaretlenir
+  if(coupon){                                                        // bu telefon için kupon kullanıldı olarak işaretlenir
     fbRef.child('couponUses').child(coupon.code).child(phoneKey(phone, coupon.code)).set({ at: order.createdAt, orderId: order.id }).catch(()=>{});
     appliedCoupon = null; watchCoupon('');
   }
@@ -3214,7 +2967,7 @@ async function sendOrder(){
   askNotifyPermission();                                             // sipariş durumu değişince bu telefona haber verebilmek için
 
   saveCustomer({name, address, phone, pay: payment});
-  setActiveOrder({ id:order.id, createdAt:order.createdAt, items:order.items, total, address, customerName:name, payment, ...(loyaltyUse? { subtotal, discount, loyalty: true } : coupon? { subtotal, discount, couponCode: coupon.code } : {}) });
+  setActiveOrder({ id:order.id, createdAt:order.createdAt, items:order.items, total, address, customerName:name, payment, ...(coupon? { subtotal, discount, couponCode: coupon.code } : {}) });
   cart = {}; saveCart();
   refreshAllControls(); updateDock();
   showToast('Siparişiniz Mutfak Paneline İletildi!', 'success');
@@ -3343,7 +3096,7 @@ function renderAdmin(root){
           <div class="admin-tab ${adminTab==='menu'?'active':''}" data-atab="menu">Menü</div>
           <div class="admin-tab ${adminTab==='ready'?'active':''}" data-atab="ready">🥗 Hazır Bowl'lar${(()=>{ const n = state.items.filter(isReady).length; return n? `<span class="tab-count" style="background:var(--gold);color:#1A1405;">${n}</span>`:''; })()}</div>
           <div class="admin-tab ${adminTab==='daily'?'active':''}" data-atab="daily">⭐ Günün Menüleri${(()=>{ const n = dailyMenus().length; return n? `<span class="tab-count" style="background:var(--gold);color:#1A1405;">${n}</span>`:''; })()}</div>
-          <div class="admin-tab ${adminTab==='stock'?'active':''}" data-atab="stock">Stok Yönetimi${(()=>{ const n = state.items.filter(i=>i.available===false).length + [...(state.options.base||[]),...(state.options.chicken||[]),...(state.options.garnish||[]),...(state.options.meze||[]),...(state.options.sauce||[]),...(state.options.riceType||[]),...(state.options.meat||[])].filter(o=>o.available===false).length; return n? `<span class="tab-count" style="background:var(--warn);color:#1A1405;">${n}</span>`:''; })()}</div>
+          <div class="admin-tab ${adminTab==='stock'?'active':''}" data-atab="stock">Stok Yönetimi${(()=>{ const n = state.items.filter(i=>i.available===false).length + [...(state.options.base||[]),...(state.options.chicken||[]),...(state.options.garnish||[]),...(state.options.meze||[]),...(state.options.sauce||[]),...(state.options.riceType||[])].filter(o=>o.available===false).length; return n? `<span class="tab-count" style="background:var(--warn);color:#1A1405;">${n}</span>`:''; })()}</div>
           <div class="admin-tab ${adminTab==='orders'?'active':''}" data-atab="orders">Siparişler${(()=>{ const n = getOrders().filter(o=>o.status==='yeni').length; return n? `<span class="tab-count">${n}</span>`:''; })()}</div>
           <div class="admin-tab ${adminTab==='kasa'?'active':''}" data-atab="kasa">💰 Kasa / Muhasebe</div>
           <div class="admin-tab ${adminTab==='coupons'?'active':''}" data-atab="coupons">🎟️ Kuponlar</div>
@@ -3791,50 +3544,6 @@ function openItemModal(existing, daily){
 /* --- Yönetim: Stok Yönetimi --- */
 function saveItemsNow(){ if(fbRef) fbRef.child('items').set(state.items).catch(e=>showToast('Kaydetme hatası: '+e.message)); }
 function saveOptionsNow(){ if(fbRef) fbRef.child('options').set(state.options).catch(e=>showToast('Kaydetme hatası: '+e.message)); }
-/* Yönetim: bir taban / tavuk / et çeşidinin gramajları — her gramajın fiyat farkı ve hangisinin standart olduğu */
-function openGramEditor(g, id){
-  const o = optById(g, id); if(!o) return;
-  let list = gramList(o).map(x=>({ g:x.g, p:x.p })), std = gramStd(o);
-  const draw = ()=>{
-    const box = document.getElementById('ge-list'); if(!box) return;
-    if(!list.some(x=>x.g===std)) std = (list[0]||{}).g || '';
-    box.innerHTML = list.length ? list.map((x,i)=>{ const isStd = x.g===std; return `<div class="ge-row ${isStd?'std':''}">
-        <label class="ge-std" title="Standart (ek ücretsiz) gramaj"><input type="radio" name="ge-std" value="${i}" ${isStd?'checked':''}><span>${isStd? '★ Standart' : 'Standart yap'}</span></label>
-        <b class="ge-g">${escapeHtml(x.g)}</b>
-        <label class="ge-p">${isStd? '<span class="hint" style="margin:0;">Ek ücret yok</span>' : `+ <input type="number" min="0" step="1" inputmode="decimal" value="${x.p}" data-ge-p="${i}" aria-label="${escapeHtml(x.g)} fiyat farkı"> ₺`}</label>
-        <span class="ge-btns"><button type="button" data-ge-up="${i}" ${i===0?'disabled':''} aria-label="Yukarı">↑</button><button type="button" data-ge-del="${i}" aria-label="Sil">${ICONS.close}</button></span>
-      </div>`; }).join('') : `<span class="hint" style="margin:0;">Gramaj yok — müşteriye gramaj sorulmaz.</span>`;
-  };
-  const body = `<p class="hint" style="margin-top:0;">Müşteri <b>${escapeHtml(o.name)}</b> seçince bu gramajlar açılır. <b>★ Standart</b> gramaj varsayılan seçili gelir ve ek ücret çıkarmaz; diğerlerinde yazdığınız fark toplam tutara eklenir.</p>
-    <div class="ge-list" id="ge-list"></div>
-    <div class="stock-add" style="margin-top:12px;"><input type="text" id="ge-new" placeholder="Gramaj (örn. 250)" maxlength="20" autocomplete="off"><input type="number" id="ge-newp" placeholder="+ ₺" min="0" step="1" inputmode="decimal" style="max-width:90px;"><button type="button" class="btn btn-sm" id="ge-add">${ICONS.plus} Ekle</button></div>
-    <div class="ge-quick">${['100g','150g','200g','250g','300g','400g'].map(v=>`<button type="button" class="pill" data-ge-q="${v}">+ ${v}</button>`).join('')}</div>`;
-  const foot = `<button class="btn btn-ghost" id="ge-cancel">Vazgeç</button><button class="btn btn-primary" id="ge-save">Kaydet</button>`;
-  openModal('⚖️ ' + o.name + ' · Gramaj ve Fiyat', body, foot);
-  const add = (v, p)=>{ v = String(v||'').trim().replace(/\s+/g,' '); if(/^\d+([.,]\d+)?$/.test(v)) v += 'g'; if(!v) return;
-    if(list.some(x=>x.g.toLocaleLowerCase('tr-TR')===v.toLocaleLowerCase('tr-TR'))){ showToast(v + ' zaten var'); return; }
-    list.push({ g:v, p: Math.max(0, Number(String(p||'').replace(',','.'))||0) }); if(!std) std = v; draw(); };
-  document.getElementById('ge-add').addEventListener('click', ()=>{ const i = document.getElementById('ge-new'), ip = document.getElementById('ge-newp'); add(i.value, ip.value); i.value=''; ip.value=''; i.focus(); });
-  document.getElementById('ge-new').addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); document.getElementById('ge-newp').focus(); } });
-  document.getElementById('ge-newp').addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); document.getElementById('ge-add').click(); } });
-  document.querySelector('.ge-quick').addEventListener('click', e=>{ const b = e.target.closest('[data-ge-q]'); if(b) add(b.dataset.geQ, 0); });
-  const lb = document.getElementById('ge-list');
-  lb.addEventListener('input', e=>{ const i = e.target.dataset.geP; if(i!=null && list[+i]) list[+i].p = Math.max(0, Number(String(e.target.value).replace(',','.'))||0); });
-  lb.addEventListener('change', e=>{ if(e.target.name==='ge-std'){ std = list[+e.target.value].g; draw(); } });
-  lb.addEventListener('click', e=>{
-    const d = e.target.closest('[data-ge-del]'), u = e.target.closest('[data-ge-up]');
-    if(d){ list.splice(+d.dataset.geDel, 1); draw(); }
-    else if(u){ const i = +u.dataset.geUp; if(i>0){ [list[i-1], list[i]] = [list[i], list[i-1]]; draw(); } }
-  });
-  document.getElementById('ge-cancel').addEventListener('click', closeModal);
-  document.getElementById('ge-save').addEventListener('click', ()=>{
-    o.grams = list.map(x=>({ g:x.g, p: x.g===std ? 0 : x.p })); o.gramStd = std;
-    saveOptionsNow(); closeModal(); render();
-    showToast('⚖️ ' + o.name + ': ' + (list.length? gramSummary(o) : 'gramaj kaldırıldı'), 'success');
-  });
-  draw();
-}
-function gramSummary(o){ const st = gramStd(o); return gramList(o).map(x=> x.g===st ? x.g + ' (standart)' : x.g + (x.p? ' +' + fmtPrice(x.p) : '')).join(' · '); }
 function renderAdminStock(root){
   const cats = state.categories, opts = state.options;
   const sw = (on, attr)=>`<button type="button" class="switch ${on?'on':''}" role="switch" aria-checked="${on}" ${attr}><span class="sw-knob"></span><span class="sw-label">${on?'Stokta Var':'Tükendi'}</span></button>`;
@@ -3842,18 +3551,16 @@ function renderAdminStock(root){
   if(!opts.meze) opts.meze = [];
   if(!opts.sauce) opts.sauce = [];
   if(!opts.riceType) opts.riceType = [];
-  if(!opts.meat) opts.meat = [];
   const optCard = (group, title, sub)=>`
     <div class="card">
       <div class="card-head"><div><h3>${title}</h3><div class="hint" style="margin-top:4px;">${sub}</div></div><span class="stock-sum">${countOn(opts[group])}/${opts[group].length} stokta</span></div>
       <div class="stock-list">${opts[group].map(o=>`
         <div class="stock-row ${o.available===false?'off':''}">
-          <div class="sr-info"><div class="sr-name">${escapeHtml(o.name)}</div>${GRAM_GROUPS.includes(group)? `<div class="sr-meta">⚖️ ${gramsOf(o).length? escapeHtml(gramSummary(o)) : 'Gramaj seçeneği yok'}</div>`:''}</div>
-          ${GRAM_GROUPS.includes(group)? `<button type="button" class="btn btn-sm gram-edit" data-gram-edit="${group}:${escapeHtml(o.id)}" title="Gramaj ve fiyat farklarını düzenle">⚖️ Gramaj / Fiyat</button>`:''}
+          <div class="sr-info"><div class="sr-name">${escapeHtml(o.name)}</div></div>
           ${sw(o.available!==false, `data-stock-opt="${group}:${escapeHtml(o.id)}"`)}
           <button type="button" class="icon-btn" data-opt-del="${group}:${escapeHtml(o.id)}" title="Sil">${ICONS.trash}</button>
         </div>`).join('') || '<div class="hint">Henüz eklenmemiş.</div>'}</div>
-      <div class="stock-add"><input type="text" id="add-${group}" placeholder="Yeni ${({base:'taban',chicken:'tavuk çeşidi',garnish:'garnitür',meze:'meze',sauce:'sos',riceType:'pilav türü',meat:'et çeşidi'})[group]} adı" maxlength="40"><button type="button" class="btn btn-sm" data-opt-add="${group}">${ICONS.plus} Ekle</button></div>
+      <div class="stock-add"><input type="text" id="add-${group}" placeholder="Yeni ${({base:'taban',chicken:'tavuk çeşidi',garnish:'garnitür',meze:'meze',sauce:'sos',riceType:'pilav türü'})[group]} adı" maxlength="40"><button type="button" class="btn btn-sm" data-opt-add="${group}">${ICONS.plus} Ekle</button></div>
       ${group==='garnish'? `<div class="stock-add" style="align-items:center;"><span class="hint" style="flex:1;margin:0;">Müşteri en fazla kaç garnitür seçebilsin?</span><input type="number" id="max-garnish" min="1" max="8" value="${opts.maxGarnish||4}" style="flex:none;width:80px;text-align:center;"></div>`:''}
     </div>`;
   root.innerHTML = `
@@ -3869,7 +3576,6 @@ function renderAdminStock(root){
     ${optCard('base','Taban Çeşitleri (Bowl · 0. Adım)','Müşteri tek bir taban seçer. Örn. pilav bittiğinde "Tükendi" yapın.')}
     ${optCard('riceType','Pilav Türleri (Basmati / Baldo)','Müşteri Pilav tabanını seçince bu türler açılır. Biten türü "Tükendi" yapın; müşteride "Basmati Tükendi" / "Baldo Tükendi" yazar. İkisi de biterse Pilav tabanı tükendi görünür.')}
     ${optCard('chicken','Tavuk Çeşitleri (Bowl · 1. Adım · Tavuk Pilav)','Müşteri tek bir çeşit seçer. Bowl ve Soslu Tavuk Pilav aynı listeyi kullanır.')}
-    ${optCard('meat','Et Çeşitleri (Bowl · 2. Adım · Köfte vb.)','Tavuktan sonra gelir, isteğe bağlıdır. Müşteri tavuk ya da et (veya ikisini birden) seçebilir.')}
     ${optCard('garnish','Garnitür Çeşitleri (Bowl · 2. Adım)','Müşteri birden fazla seçebilir. İlk '+numOr(opts.freeGarnish,3)+' garnitür ücretsiz.')}
     ${optCard('meze','Meze Çeşitleri (Bowl · 3. Adım)','Müşteri birden fazla seçebilir. İlk '+numOr(opts.freeMeze,1)+' meze ücretsiz.')}
     ${optCard('sauce','Sos Çeşitleri (Bowl · 4. Adım · Tavuk Pilav)','Müşteri birden fazla seçebilir. İlk '+numOr(opts.freeSauce,1)+' sos ücretsiz. Bowl ve Soslu Tavuk Pilav aynı listeyi kullanır.')}
@@ -3893,7 +3599,6 @@ function renderAdminStock(root){
     saveOptionsNow(); render();
     showToast(o.name + (o.available? ' tekrar stokta' : ' TÜKENDİ olarak işaretlendi'));
   }));
-  root.querySelectorAll('[data-gram-edit]').forEach(b=>b.addEventListener('click',()=>{ const [g,id] = b.dataset.gramEdit.split(':'); openGramEditor(g, id); }));
   root.querySelectorAll('[data-opt-del]').forEach(b=>b.addEventListener('click',()=>{
     const [g,id] = b.dataset.optDel.split(':'); const o = optById(g,id); if(!o) return;
     if(!confirm('"'+o.name+'" silinsin mi?')) return;
@@ -3903,7 +3608,7 @@ function renderAdminStock(root){
     const g = b.dataset.optAdd, inp = root.querySelector('#add-'+g), name = inp.value.trim();
     if(!name){ showToast('Bir ad yazın'); inp.focus(); return; }
     if(!state.options[g]) state.options[g] = [];
-    state.options[g].push(Object.assign({ id: uid(OPT_PREFIX[g]||'op'), name, available:true }, GRAM_GROUPS.includes(g)? (()=>{ const d = defaultGrams(g, name); return { grams: d.list, gramStd: d.std }; })() : {})); saveOptionsNow(); render();
+    state.options[g].push({ id: uid(OPT_PREFIX[g]||'op'), name, available:true }); saveOptionsNow(); render();
   }));
   const mg = root.querySelector('#max-garnish');
   if(mg) mg.addEventListener('change',()=>{ state.options.maxGarnish = Math.max(1, Math.min(8, parseInt(mg.value,10)||4)); saveOptionsNow(); showToast('Garnitür sınırı: '+state.options.maxGarnish); });
@@ -4009,7 +3714,7 @@ function courierCard(o){
   const pay = pk==='nakit' ? `<span class="cr-pay nakit">💵 Nakit tahsil edilecek</span>` : pk==='iban' ? `<span class="cr-pay iban">🏦 IBAN / Havale</span>` : `<span class="cr-pay none">❔ Ödeme belirtilmedi</span>`;
   return `<article class="cr-card ${freshOrderIds.has(o.id)?'order-fresh':''}" data-cr-row="${o.id}">
     <div class="cr-top">
-      <div class="cr-who"><b>${escapeHtml(o.customerName||'Müşteri')}</b>${o.loyalty? `<span class="src-tag loy">🎁 %${o.loyalty.pct||LOYALTY_PCT}</span>`:''}${o.source==='manuel'? `<span class="src-tag">${o.orderType==='dukkan'?'🏪 DÜKKAN':'📞 TELEFON'}</span>`:''}</div>
+      <div class="cr-who"><b>${escapeHtml(o.customerName||'Müşteri')}</b>${o.source==='manuel'? `<span class="src-tag">${o.orderType==='dukkan'?'🏪 DÜKKAN':'📞 TELEFON'}</span>`:''}</div>
       <span class="wait-badge ${waitClass(o.createdAt)}" data-since="${o.createdAt}">⏱ ${waitText(o.createdAt)}</span>
     </div>
     ${o.address? `<div class="cr-addr">${ICONS.pin}<span>${escapeHtml(o.address)}</span></div>` : o.orderType==='dukkan'? `<div class="cr-addr muted">🏪 Dükkandan teslim (gel-al)</div>` : ''}
@@ -4166,14 +3871,7 @@ function openManualOrder(){
   renderManualModal();
 }
 function manualSub(){ return Object.values(manual.cart).reduce((t,c)=>t + c.qty*c.price, 0); }
-function manualDisc(){ if(manualLoyaltyOn()) return Math.round(manualSub() * LOYALTY_PCT) / 100; const d = Math.max(0, parseFloat(String(manual.form.discount).replace(',','.'))||0); return Math.min(d, manualSub()); }
-function manualLoyaltyOn(){ return !!(manual && manual.loy && manual.loy.reward && manual.loyUse!==false && validPhone(manual.form.phone) && normPhone(manual.form.phone)===manual.loy.phone); }
-function renderManualLoyalty(){
-  const b = document.getElementById('mo-loy'); if(!b || !manual) return;
-  const L = manual.loy; if(!L || !validPhone(manual.form.phone) || normPhone(manual.form.phone)!==L.phone){ b.innerHTML = ''; return; }
-  b.innerHTML = L.reward ? `<label class="loy-box win chk"><input type="checkbox" id="mo-loy-use" ${manual.loyUse!==false?'checked':''}> <span><b>🎁 Bu müşterinin %${LOYALTY_PCT} sadakat hakkı var</b><small>İşaretliyse indirim bu siparişe uygulanır ve hak kullanılmış olur.</small></span></label>` : `<div class="loy-box"><span class="loy-ico">⭐</span><div><b>Sadakat: ${L.count}/${LOYALTY_EVERY}</b><small>${LOYALTY_EVERY - L.count} sipariş sonra %${LOYALTY_PCT} indirim.</small></div></div>`;
-  const cb = document.getElementById('mo-loy-use'); if(cb) cb.addEventListener('change', ()=>{ manual.loyUse = cb.checked; renderManualLines(); });
-}
+function manualDisc(){ const d = Math.max(0, parseFloat(String(manual.form.discount).replace(',','.'))||0); return Math.min(d, manualSub()); }
 /* müşteri ekranındaki ekleme fonksiyonlarını manuel sepetle çalıştırır */
 function withManualCart(fn){
   const saved = cart; cart = manual.cart; manual.building = true;
@@ -4234,7 +3932,7 @@ function renderManualLines(){
     </div>`).join('') : `<div class="mo-empty">Henüz ürün eklenmedi — aşağıdan ürün seçin.</div>`;
   const sub = manualSub(), d = manualDisc();
   const st = document.getElementById('mo-sum');
-  if(st) st.innerHTML = lines.length ? `<span>Ara toplam <b class="num">${fmtPrice(sub)}</b></span>${d? `<span class="disc">${manualLoyaltyOn()? '🎁 Sadakat %' + LOYALTY_PCT : 'İndirim'} <b class="num">−${fmtPrice(d)}</b></span>`:''}<span class="tot">Toplam <b class="num">${fmtPrice(sub-d)}</b></span>` : '';
+  if(st) st.innerHTML = lines.length ? `<span>Ara toplam <b class="num">${fmtPrice(sub)}</b></span>${d? `<span class="disc">İndirim <b class="num">−${fmtPrice(d)}</b></span>`:''}<span class="tot">Toplam <b class="num">${fmtPrice(sub-d)}</b></span>` : '';
   const t = document.getElementById('mo-total'); if(t) t.textContent = lines.length ? fmtPrice(sub-d) : '';
   const items = document.getElementById('mo-items'); if(items) renderManualItems();
 }
@@ -4250,7 +3948,6 @@ function renderManualModal(){
         <div class="field" id="mo-phone-f"><label for="mo-phone">Telefon</label><input type="tel" id="mo-phone" inputmode="tel" maxlength="17" value="${escapeHtml(f.phone)}" placeholder="05XX XXX XX XX" autocomplete="off"></div>
       </div>
       <div class="field" id="mo-addr-f" ${f.type==='dukkan'?'hidden':''}><label for="mo-addr">Teslimat Adresi <em>*</em></label><textarea id="mo-addr" rows="2" placeholder="Mahalle, Sokak, Bina No, Daire No...">${escapeHtml(f.address)}</textarea></div>
-      <div id="mo-loy"></div>
       <div class="field"><label for="mo-note">Sipariş Notu</label><input type="text" id="mo-note" value="${escapeHtml(f.note)}" placeholder="Örn. Acısız, zile basmayın…" autocomplete="off"></div>
 
       <div class="form-title" style="margin-top:6px;">Sipariş İçeriği</div>
@@ -4268,9 +3965,6 @@ function renderManualModal(){
   const dlg = document.querySelector('#modal-overlay .dialog');
   const bindIn = (id, key, fmt)=>{ const el = document.getElementById(id); el.addEventListener('input', ()=>{ if(fmt) fmt(el); manual.form[key] = el.value; el.closest('.field') && el.closest('.field').classList.remove('invalid'); if(key==='discount') renderManualLines(); }); };
   bindIn('mo-name','name'); bindIn('mo-addr','address'); bindIn('mo-note','note'); bindIn('mo-discount','discount');
-  const loyCheck = ()=>{ clearTimeout(manual._lt); manual._lt = setTimeout(async ()=>{ if(!manual || !validPhone(manual.form.phone)){ renderManualLoyalty(); return; } const L = await fetchLoyalty(manual.form.phone); if(manual && L && normPhone(manual.form.phone)===L.phone){ manual.loy = L; renderManualLoyalty(); renderManualLines(); } }, 400); };
-  document.getElementById('mo-phone').addEventListener('input', loyCheck);
-  if(validPhone(manual.form.phone)) loyCheck();
   bindIn('mo-phone','phone', el=>{ let d = el.value.replace(/\D/g,''); if(d[0]==='9' && d.length>=12){ el.value = fmtPhone(d); return; } if(d[0]==='5') d = '0'+d; el.value = d ? fmtPhone(d) : ''; });
   dlg.querySelectorAll('input[name="mo-type"]').forEach(i=>i.addEventListener('change', ()=>{
     manual.form.type = i.value; document.getElementById('mo-addr-f').hidden = i.value==='dukkan';
@@ -4326,11 +4020,9 @@ function saveManualOrder(){
     address: f.type==='dukkan' ? '' : f.address.trim(),
     note: f.note.trim(),
     status: 'yeni', source: 'manuel', orderType: f.type, payment: f.pay,
-    ...(d? { subtotal: sub, discount: d } : {}),
-    ...(manualLoyaltyOn()? { loyalty: { pct: LOYALTY_PCT } } : {})
+    ...(d? { subtotal: sub, discount: d } : {})
   };
   if(!pushOrder(order)) return;
-  if(order.loyalty) loyaltyAdjust(order.phone, v=>{ v.reward = false; v.usedAt = order.createdAt; v.usedOrder = order.id; return v; });
   if(!Array.isArray(state.orders)) state.orders = toList(state.orders);
   if(!state.orders.some(x=>x.id===order.id)) state.orders.push(order);
   manual = null; closeModal();
@@ -4494,7 +4186,7 @@ function renderKasaBody(box){
   });
 }
 
-function admOptsHtml(op){ const g = toList(op.garnish); return `<div class="adm-opts"><span class="adm-tag kind ${(op.kind||'bowl')}">${(op.kind||'bowl')==='pilav'? '🍚 TAVUK PİLAV' : '🥗 BOWL'}</span>${op.ready? `<span class="adm-tag ready ${op.ready}">${op.ready==='degisti'? '✏️ HAZIR BOWL · DEĞİŞTİRİLDİ' : '⚡ HAZIR BOWL'}</span>`:''}${op.base? `<span class="adm-tag base">${baseIcon(op.base)} Taban: ${escapeHtml(op.base)}</span>`:''}${op.chicken? `<span class="adm-tag sos">🍗 ${escapeHtml(op.chicken)}</span>`:''}${op.meat? `<span class="adm-tag sos meat">🥩 ${escapeHtml(op.meat)}</span>`:''}${g.map(x=>`<span class="adm-tag">${escapeHtml(x)}</span>`).join('')}${!g.length && (op.kind||'bowl')!=='pilav'? '<span class="adm-tag">Garnitürsüz</span>':''}${Number(op.extraGarnish)? `<span class="adm-tag extra">+${fmtPrice(op.extraGarnish)} Ekstra garnitür</span>`:''}${toList(op.meze).length? `<span class="adm-tag meze">🧆 Meze: ${escapeHtml(toList(op.meze).join(', '))}</span>`:''}${Number(op.extraMeze)? `<span class="adm-tag extra">+${fmtPrice(op.extraMeze)} Ekstra meze</span>`:''}${toList(op.sauce).length? `<span class="adm-tag sauce">🥫 Sos: ${escapeHtml(toList(op.sauce).join(', '))}</span>`:''}${Number(op.extraSauce)? `<span class="adm-tag extra">+${fmtPrice(op.extraSauce)} Ekstra sos</span>`:''}</div>`; }
+function admOptsHtml(op){ const g = toList(op.garnish); return `<div class="adm-opts"><span class="adm-tag kind ${(op.kind||'bowl')}">${(op.kind||'bowl')==='pilav'? '🍚 TAVUK PİLAV' : '🥗 BOWL'}</span>${op.ready? `<span class="adm-tag ready ${op.ready}">${op.ready==='degisti'? '✏️ HAZIR BOWL · DEĞİŞTİRİLDİ' : '⚡ HAZIR BOWL'}</span>`:''}${op.base? `<span class="adm-tag base">${baseIcon(op.base)} Taban: ${escapeHtml(op.base)}</span>`:''}${op.chicken? `<span class="adm-tag sos">🍗 ${escapeHtml(op.chicken)}</span>`:''}${g.map(x=>`<span class="adm-tag">${escapeHtml(x)}</span>`).join('')}${!g.length && (op.kind||'bowl')!=='pilav'? '<span class="adm-tag">Garnitürsüz</span>':''}${Number(op.extraGarnish)? `<span class="adm-tag extra">+${fmtPrice(op.extraGarnish)} Ekstra garnitür</span>`:''}${toList(op.meze).length? `<span class="adm-tag meze">🧆 Meze: ${escapeHtml(toList(op.meze).join(', '))}</span>`:''}${Number(op.extraMeze)? `<span class="adm-tag extra">+${fmtPrice(op.extraMeze)} Ekstra meze</span>`:''}${toList(op.sauce).length? `<span class="adm-tag sauce">🥫 Sos: ${escapeHtml(toList(op.sauce).join(', '))}</span>`:''}${Number(op.extraSauce)? `<span class="adm-tag extra">+${fmtPrice(op.extraSauce)} Ekstra sos</span>`:''}</div>`; }
 function admBundleHtml(li){
   return `<div class="adm-bundle"><span class="adm-tag bundle">🍱 MENÜ · ${toList(li.bundle).length} ÜRÜN</span>${li.bundleExtra? `<span class="adm-tag extra">+${fmtPrice(li.bundleExtra)} Ekstra malzeme</span>`:''}
     ${toList(li.bundle).map(pp=>`<div class="adm-sub"><div class="adm-sub-h">↳ <b>${escapeHtml(pp.name||'')}</b>${pp.customName? ` <span class="adm-boxname">📦 KUTU: ${escapeHtml(boxNameUpper(pp.customName))}</span>`:''}</div>${pp.options? admOptsHtml(pp.options) : ''}</div>`).join('')}</div>`;
@@ -4534,7 +4226,6 @@ function renderAdminOrders(root){
         <div>
           <div class="adm-items">${toList(o.items).map(li=>{ const op = li.options;
             return `<div class="adm-item"><strong>${li.qty}x ${escapeHtml(li.name)}</strong>${li.daily? ' <span class="adm-tag daily">⭐ GÜNÜN MENÜSÜ</span>':''}${li.customName? `<div><span class="adm-boxname">📦 KUTU: ${escapeHtml(boxNameUpper(li.customName))}</span></div>`:''}${op? admOptsHtml(op) : ''}${li.bundle? admBundleHtml(li) : ''}</div>`; }).join('')}</div>
-          ${o.loyalty? `<div><span class="src-tag loy">🎁 SADAKAT %${o.loyalty.pct||LOYALTY_PCT} İNDİRİMİ</span></div>`:''}
           ${o.source==='manuel'? `<div><span class="src-tag">${o.orderType==='dukkan'? '🏪 DÜKKAN / GEL-AL' : '📞 TELEFON SİPARİŞİ'} · MANUEL</span></div>`:''}
           <div class="hint">${fmtDateTime(o.createdAt)}${o.customerName?' · '+escapeHtml(o.customerName):''}${o.address ? ' · Adres: ' + escapeHtml(o.address) : ''}${o.note?' · Not: '+escapeHtml(o.note):''}</div>
           ${(o.phone || o.address || hasGeo(o))? `<div class="ord-contact">${o.phone? `<a class="tel-link" href="${escapeHtml(telHref(o.phone))}" title="Müşteriyi ara">📞 ${escapeHtml(fmtPhone(o.phone))}</a>`:''}${(o.address || hasGeo(o))? `<button type="button" class="tel-link map-link" data-order-map="${o.id}" title="Haritada aç / Yol tarifi">${ICONS.pin}<span>Yol Tarifi</span>${hasGeo(o)? '<i class="map-pin-dot" title="Müşteri konumu var"></i>':''}</button>`:''}</div>`:''}
