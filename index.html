@@ -213,6 +213,15 @@
   .pt-sales{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:4px;font-size:12px;color:var(--text-faint);} .pt-sales b{color:var(--text);}
   .pt-switch{margin-top:4px;}
   .pt-cats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+  .pt-items{display:flex;flex-direction:column;gap:12px;max-height:340px;overflow:auto;padding:2px;}
+  .pt-ic{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+  .pt-ic-h{grid-column:1/-1;font-size:12.5px;font-weight:800;opacity:.75;margin-top:2px;}
+  .field .pt-items label.pt-cat{display:flex;flex-direction:row;margin:0;font-size:inherit;color:var(--text);text-transform:none;letter-spacing:0;}
+  .br-row{display:flex;gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--glass-border);}
+  .br-prev{flex:none;display:grid;place-items:center;overflow:hidden;background:rgba(127,127,127,.12);color:var(--text-faint);font-size:11px;text-align:center;}
+  .br-prev.logo{width:72px;height:72px;border-radius:18px;} .br-prev.cover{width:120px;height:68px;border-radius:12px;}
+  .br-prev img{width:100%;height:100%;object-fit:cover;}
+  .br-acts{display:flex;flex-direction:column;gap:4px;min-width:0;} .br-acts small{opacity:.7;font-size:12.5px;} .br-acts > div{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;}
   .field .pt-cats label.pt-cat{display:flex;flex-direction:row;margin:0;font-size:inherit;color:var(--text);text-transform:none;letter-spacing:0;}
   .pt-cat{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:12px;border:1px solid var(--glass-border);background:rgba(255,255,255,.02);cursor:pointer;min-height:46px;}
   .pt-cat input{width:20px;height:20px;accent-color:#e98aa8;flex:none;}
@@ -1852,6 +1861,11 @@ body::before{display:none!important;}
 /* panel */
 .adm-rv,.adm-sg{padding:12px 0;border-bottom:1px solid rgba(0,0,0,.08);} .adm-rv.is-hidden{opacity:.55;}
 .adm-rv-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px;} .adm-rv-h small{opacity:.65;}
+/* ===== Sekme içi kategori alt başlığı ===== */
+.ys-sub{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:18px 16px 4px;margin-top:6px;border-top:8px solid #F4F2EC;}
+.ys-sec > .sec-head + .ys-sub, .ys-sec > .bw-hero + .ys-sub{border-top:0;margin-top:0;padding-top:6px;}
+.ys-sub h3{margin:0;font-family:var(--font-body)!important;font-size:16.5px;font-weight:800;color:var(--rm-ink);letter-spacing:-.01em;}
+.ys-sub span{font-size:12.5px;color:#8A8F88;font-weight:600;}
 </style>
 
 </head>
@@ -2198,6 +2212,12 @@ function initFirebase(){
         const first = !dataLoaded;
         dataLoaded = true;
         if(first){
+          if(state.categories.some(c=>c && c.partnerId)){        // eski sürüm: kategori bazlı iş ortağı → ürün bazlıya taşı
+            state.categories.forEach(c=>{ if(!c.partnerId) return;
+              state.items.forEach(it=>{ if(it.categoryId===c.id && !it.partnerId && !isDaily(it)) it.partnerId = c.partnerId; });
+              c.partnerId = null; });
+            fbRef.child('items').set(state.items); fbRef.child('categories').set(state.categories);
+          }
           if(settingsMissing) saveState();        // boş veritabanı: varsayılanları yaz
           else if(optionsMissing) fbRef.child('options').set(state.options);   // Bowl malzemelerini ilk kez oluştur
           else {
@@ -2270,7 +2290,7 @@ function addBundleTab(){
 function saveState(){
   if(fbRef && !suppressPush){
     // orders burada YAZILMAZ: siparişler 'orders/<id>' altında kalır, menü/ayar kaydı sipariş verisini ezmez.
-    const copy = Object.assign({}, state); delete copy.orders;
+    const copy = Object.assign({}, state); delete copy.orders; delete copy.reviews;   // yorumlar kendi yolunda yazılır, menü kaydı onları ezmez
     fbRef.update(copy).catch(e=>showToast('Kaydetme hatası: '+e.message));
   }
 }
@@ -2542,7 +2562,7 @@ function closeModal(){
 }
 
 /* ============================= FOTOĞRAF KÜÇÜLTME ============================= */
-function resizeImageFile(file, maxW){
+function resizeImageFile(file, maxW, keepAlpha){
   return new Promise((resolve, reject)=>{
     const reader = new FileReader();
     reader.onload = ()=>{
@@ -2552,7 +2572,7 @@ function resizeImageFile(file, maxW){
         const w = Math.round(img.width*scale), h = Math.round(img.height*scale);
         const canvas = document.createElement('canvas'); canvas.width=w; canvas.height=h;
         canvas.getContext('2d').drawImage(img,0,0,w,h);
-        resolve(canvas.toDataURL('image/jpeg', 0.72));
+        resolve(keepAlpha && !/jpe?g/i.test(file.type||'') ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', 0.72));   // logo: şeffaf arka plan korunur
       };
       img.onerror = reject;
       img.src = reader.result;
@@ -2765,7 +2785,10 @@ function updateHero(){
   { const n = brandName(), m = n.match(/^(.+?)([A-ZÇĞİÖŞÜ][a-zçğıöşü]+)$/);
     hero.querySelector('.brand-name').innerHTML = m ? `${escapeHtml(m[1])}<em>${escapeHtml(m[2])}</em>` : escapeHtml(n);
     // kapak görseli: kendi bowlunu oluştur ürününün (yoksa ilk fotoğraflı ürünün) fotoğrafı
-    const ph = (state.items.find(x=>isBowl(x) && !isReady(x) && x.photoUrl) || state.items.find(x=>x.photoUrl && !isDaily(x)) || {}).photoUrl || '';
+    const ph = s.coverUrl || (state.items.find(x=>isBowl(x) && !isReady(x) && x.photoUrl) || state.items.find(x=>x.photoUrl && !isDaily(x)) || {}).photoUrl || '';
+    const lg = hero.querySelector('img.hero-logo'), lsrc = s.logoUrl || 'logo.png';   // panelden değiştirilebilir logo
+    if(lg && lg.getAttribute('src')!==lsrc){ lg.hidden = false; lg.nextElementSibling.hidden = true; lg.src = lsrc; }
+    if(s.logoUrl){ const fi = document.querySelector('link[rel="icon"]'); if(fi && fi.getAttribute('href')!==s.logoUrl) fi.setAttribute('href', s.logoUrl); }
     const cv = document.getElementById('ys-cover'); let im = cv.querySelector('img.ys-cover-img');
     if(ph && !im){ im = document.createElement('img'); im.className = 'ys-cover-img'; im.alt = ''; cv.prepend(im); }
     if(im && im.getAttribute('src') !== ph){ if(ph) im.src = ph; else im.remove(); } }
@@ -2805,14 +2828,14 @@ function shownCats(){
 function partnersList(){ return toList(state.settings.partners).filter(p=>p && p.id); }      // Yönetim → İş Ortakları
 function partnerById(id){ return partnersList().find(p=>p.id===id) || null; }
 function catPartner(c){ const p = c && c.partnerId ? partnerById(c.partnerId) : null; return p && p.on!==false && String(p.name||'').trim() ? p : null; }
-function itemPartner(it){ return it ? catPartner(state.categories.find(c=>c.id===it.categoryId)) : null; }
+function itemPartner(it){ const p = it && it.partnerId ? partnerById(it.partnerId) : null; return p && p.on!==false && String(p.name||'').trim() ? p : null; }   // ürün bazında
 function safeColor(v){ return /^#[0-9a-f]{6}$/i.test(String(v||'')) ? v : '#e98aa8'; }
 function partnerLogo(p, cls){
   const ini = String(p.name||'').trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toLocaleUpperCase('tr-TR');
   return p.logo ? `<span class="${cls}"><img src="${escapeHtml(p.logo)}" alt="${escapeHtml(p.name)} logosu"></span>` : `<span class="${cls} ini">${escapeHtml(ini)}</span>`;
 }
-function partnerBlock(c, list, grid){
-  const p = catPartner(c), pc = safeColor(p.color);
+function partnerBlock(p, list, grid){
+  const pc = safeColor(p.color);
   const insta = String(p.insta||'').replace(/^@/,'').replace(/[^\w.]/g,'');
   return `<section class="pt-wrap" style="--pc:${pc}">
     <div class="pt-head">
@@ -2833,7 +2856,7 @@ function menuTabs(){
     if(!byKey[key]){ byKey[key] = { key, name: g || c.name, cats: [] }; tabs.push(byKey[key]); }
     byKey[key].cats.push(c);
   });
-  tabs.forEach(t=>{ t.icon = t.cats.length===1 && isBundleCat(t.cats[0]) ? '🍱' : catIcon(t.name); t.partner = t.cats.some(catPartner); });
+  tabs.forEach(t=>{ t.icon = t.cats.length===1 && isBundleCat(t.cats[0]) ? '🍱' : catIcon(t.name); t.partner = t.cats.some(c=>state.items.some(it=>it.categoryId===c.id && !isDaily(it) && itemPartner(it))); });
   return tabs;
 }
 let tabChosen = false;   // müşteri bir sekmeye dokundu mu
@@ -3033,8 +3056,14 @@ function updateList(){
   if(!tabsAll.length){ box.innerHTML = empty('Menümüz hazırlanıyor','Çok yakında lezzetlerimizle buradayız.'); return; }
   box.innerHTML = tabsAll.map(tab=>{
   const of = c => isBundleCat(c) ? dailyMenus() : state.items.filter(it=>it.categoryId===c.id && !isDaily(it));
-  const own = tab.cats.filter(c=>!catPartner(c)), pts = tab.cats.filter(catPartner);
-  let list = [].concat(...own.map(of)); const total = list.length + pts.reduce((t,c)=>t + of(c).length, 0);
+  const P = partnersList();
+  const blocks = tab.cats.map(c=>{                      // her kategori: önce kendi ürünlerimiz, altında iş ortaklarının ürünleri (iş ortağı sırasıyla)
+    const all = of(c), own = isBundleCat(c) ? all : all.filter(it=>!itemPartner(it));
+    const groups = isBundleCat(c) ? [] : P.map(p=>({ p, list: all.filter(it=>{ const q = itemPartner(it); return q && q.id===p.id; }) })).filter(g=>g.list.length);
+    return { c, own, groups, n: all.length };
+  }).filter(b=>b.n);
+  const total = blocks.reduce((t,b)=>t+b.n, 0), multi = blocks.length > 1;
+  const list = [].concat(...blocks.map(b=>b.own));
   const heroIt = list.find(it=>isBowl(it) && !isReady(it) && !isEt(it) && isOrderable(it));     // vitrin: kendi bowlunu oluştur
   const heroCard = heroIt ? `<button type="button" class="bw-hero" data-bowl="${escapeHtml(heroIt.id)}">
       <span class="bw-img">${heroIt.photoUrl? `<img src="${escapeHtml(heroIt.photoUrl)}" alt="" loading="lazy">` : `<span class="ph">${ICONS.bowl}</span>`}</span>
@@ -3043,7 +3072,9 @@ function updateList(){
       <span class="bw-cta">${fmtPrice(heroIt.price)}'den ${ICONS.arrow}</span>
     </button>` : '';
   return `<section class="ys-sec" id="sec-${escapeHtml(tab.key)}" data-sec="${escapeHtml(tab.key)}">
-    <div class="sec-head"><h2>${escapeHtml(tab.name)}</h2><span>${total} ürün</span></div>${heroCard}${list.length? rows(list) : ''}${pts.map(c=>partnerBlock(c, of(c), rows)).join('')}</section>`;
+    <div class="sec-head"><h2>${escapeHtml(tab.name)}</h2><span>${total} ürün</span></div>${heroCard}${blocks.map(b=>`
+      ${multi? `<div class="ys-sub"><h3>${isBundleCat(b.c)? '🍱 ' : ''}${escapeHtml(b.c.name)}</h3><span>${b.n}</span></div>` : ''}
+      ${b.own.length? rows(b.own) : ''}${b.groups.map(g=>partnerBlock(g.p, g.list, rows)).join('')}`).join('')}</section>`;
   }).join('');
   requestAnimationFrame(()=>{ moveInk(false); });
 }
@@ -4585,7 +4616,7 @@ function renderAdminMenu(root){
           <div style="display:flex;align-items:center;gap:8px;">
             <button class="icon-btn" data-cat-up="${c.id}" ${i===0?'disabled':''}>${ICONS.up}</button>
             <button class="icon-btn" data-cat-down="${c.id}" ${i===cats.length-1?'disabled':''}>${ICONS.down}</button>
-            <strong>${isBundleCat(c)? '🍱 ' : ''}${escapeHtml(c.name)}</strong>${catGroup(c)? ` <span class="adm-tag daily">↳ ${escapeHtml(catGroup(c))}</span>` : ''}${catPartner(c)? ` <span class="adm-tag pt">🤝 ${escapeHtml(catPartner(c).name)}</span>` : ''}${isBundleCat(c)? ' <span class="hint" style="margin:0;">kampanya menüleri · içeriği "Günün Menüleri" sekmesinden</span>' : ''}
+            <strong>${isBundleCat(c)? '🍱 ' : ''}${escapeHtml(c.name)}</strong>${catGroup(c)? ` <span class="adm-tag daily">↳ ${escapeHtml(catGroup(c))}</span>` : ''}${isBundleCat(c)? ' <span class="hint" style="margin:0;">kampanya menüleri · içeriği "Günün Menüleri" sekmesinden</span>' : ''}
           </div>
           <div class="row-actions">
             <button class="icon-btn" data-cat-edit="${c.id}">${ICONS.edit}</button>
@@ -4602,7 +4633,7 @@ function renderAdminMenu(root){
           const cat = cats.find(c=>c.id===it.categoryId);
           return `<tr>
             <td>${it.photoUrl? `<img class="thumb" src="${it.photoUrl}">` : `<div class="thumb" style="display:flex;align-items:center;justify-content:center;font-size:9px;color:var(--text-faint);">Yok</div>`}</td>
-            <td><strong>${escapeHtml(it.name)}</strong>${it.badge?` <span class="hint">(${it.badge})</span>`:''}</td>
+            <td><strong>${escapeHtml(it.name)}</strong>${it.badge?` <span class="hint">(${it.badge})</span>`:''}${it.partnerId && partnerById(it.partnerId)? ` <span class="adm-tag pt">🤝 ${escapeHtml(partnerById(it.partnerId).name)}</span>` : ''}</td>
             <td>${cat?escapeHtml(cat.name):'<span class="hint">—</span>'}</td>
             <td class="num">${fmtMoney(it.price, state.settings.currency)}</td>
             <td>${it.available===false? '<span class="pill danger">Tükendi</span>' : '<span class="pill ok">Mevcut</span>'}</td>
@@ -4757,11 +4788,7 @@ function openCategoryModal(existing){
   const body = `<div class="field"><label>Kategori Adı</label><input type="text" id="cat-name" value="${existing?escapeHtml(existing.name):''}" placeholder="Örn. Ana Yemekler"></div>
     <div class="field"><label>Üst Sekme (çatı) — opsiyonel</label><input type="text" id="cat-group" list="cat-groups" value="${existing?escapeHtml(catGroup(existing)):''}" placeholder="Örn. Bowl, Tavuk Pilav, Hazır Menüler">
       <datalist id="cat-groups">${groups.map(g=>`<option value="${escapeHtml(g)}">`).join('')}</datalist>
-      <div class="hint">Aynı üst sekmeyi yazdığınız kategoriler müşteride tek sekmede alt alta görünür. Boş bırakırsanız kendi sekmesi olur.</div></div>
-    <div class="field"><label>🤝 İş Ortağı — opsiyonel</label><select id="cat-partner">
-        <option value="">Yok — RiceMore'un kendi ürünleri</option>
-        ${partnersList().map(p=>`<option value="${escapeHtml(p.id)}" ${existing && existing.partnerId===p.id?'selected':''}>${escapeHtml(p.name)}${p.on===false?' (pasif)':''}</option>`).join('')}
-      </select><div class="hint">${partnersList().length? 'Seçerseniz bu kategorinin ürünleri müşteride o işletmenin logosu ve rengiyle ayrı bir çerçevede görünür.' : 'Henüz iş ortağı yok. Önce "🤝 İş Ortakları" sekmesinden işletme ekleyin.'}</div></div>`;
+      <div class="hint">Aynı üst sekmeyi yazdığınız kategoriler müşteride tek sekmede alt alta görünür. Boş bırakırsanız kendi sekmesi olur.</div></div>`;
   const foot = `<button class="btn btn-ghost" id="cat-cancel">Vazgeç</button><button class="btn btn-primary" id="cat-save">${existing?'Güncelle':'Kaydet'}</button>`;
   openModal(existing?'Kategoriyi Düzenle':'Yeni Kategori', body, foot);
   document.getElementById('cat-cancel').addEventListener('click', closeModal);
@@ -4769,9 +4796,8 @@ function openCategoryModal(existing){
     const name = document.getElementById('cat-name').value.trim();
     if(!name){ showToast('Kategori adı girin'); return; }
     const group = document.getElementById('cat-group').value.trim().slice(0,30);
-    const partnerId = document.getElementById('cat-partner').value || null;
-    if(existing){ existing.name = name; existing.group = group || null; existing.partnerId = partnerId; }
-    else state.categories.push({ id:uid('cat'), name, order: state.categories.length, ...(group? { group } : {}), ...(partnerId? { partnerId } : {}) });
+    if(existing){ existing.name = name; existing.group = group || null; }
+    else state.categories.push({ id:uid('cat'), name, order: state.categories.length, ...(group? { group } : {}) });
     saveState(); closeModal(); render();
   });
 }
@@ -4786,6 +4812,10 @@ function openItemModal(existing, daily){
       ${daily? '' : `<div class="field"><label>Büyük Boy Fiyatı <small style="font-weight:500;color:var(--text-faint);">(boşsa tek boy)</small></label><input type="number" id="it-big" step="0.01" min="0" value="${existing && existing.bigPrice? existing.bigPrice : ''}" placeholder="Örn. 269,99"></div>`}
       ${daily || ready? '' : `<div class="field"><label>Kategori</label><select id="it-cat">${cats.filter(c=>!isBundleCat(c)).map(c=>`<option value="${c.id}" ${existing&&existing.categoryId===c.id?'selected':''}>${escapeHtml(c.name)}</option>`).join('')}</select></div>`}
     </div>
+    ${daily || ready? '' : `<div class="field"><label for="it-partner">🤝 Bu ürün kimin?</label><select id="it-partner">
+        <option value="">${escapeHtml(brandName())} — kendi ürünümüz</option>
+        ${partnersList().map(p=>`<option value="${escapeHtml(p.id)}" ${existing && existing.partnerId===p.id?'selected':''}>${escapeHtml(p.name)}${p.on===false?' (pasif)':''}</option>`).join('')}
+      </select><div class="hint">${partnersList().length? 'İş ortağı seçerseniz ürün, kategorisinde sizin ürünlerinizin altında o işletmenin logolu çerçevesinde görünür.' : 'İş ortağı eklemek için "🤝 İş Ortakları" sekmesini kullanın.'}</div></div>`}
     ${ready? readyPickerHtml(existing) : ''}${daily? bundlePickerHtml(existing) : ''}
     <div class="field"><label>${daily?'Açıklama (opsiyonel — içerik listesinin altında görünür)': ready?'Ek not (opsiyonel — içerik listesinden sonra yazılır)':'Açıklama (opsiyonel)'}</label><textarea id="it-desc" rows="2" ${daily?'placeholder="Örn. Doyurucu öğle menüsü, haftanın favorisi"': ready?'placeholder="Örn. Şefin favorisi, bol soslu"':''}>${existing?escapeHtml(existing.description||''):''}</textarea></div>
     ${ready? '' : daily? `<div class="field"><label class="chk"><input type="checkbox" id="it-active" ${!existing || existing.active!==false?'checked':''}> Aktif — müşteriler ana sayfada görsün</label></div>` : `
@@ -4906,6 +4936,7 @@ function openItemModal(existing, daily){
       isBowl: /bowl/.test(document.getElementById('it-kind').value),
       isEt: document.getElementById('it-kind').value==='etbowl',
       isPilav: document.getElementById('it-kind').value==='pilav',
+      partnerId: (document.getElementById('it-partner') && document.getElementById('it-partner').value) || null,
       photoUrl: photoData
     };
     if(existing) Object.assign(existing, data);
@@ -5108,7 +5139,7 @@ function renderCourier(root){
   document.title = 'RiceMore Kurye';
   root.innerHTML = `<div class="cr-wrap">
     <header class="cr-head glass">
-      <div class="cr-brand"><img src="logo.png" alt="" onerror="this.remove()"><div><h2>Kurye Paneli</h2><span class="live-dot ${fbRef?'':'off'}">${fbRef?'Canlı':'Bağlantı yok'}</span></div></div>
+      <div class="cr-brand"><img src="${escapeHtml(state.settings.logoUrl||'logo.png')}" alt="" onerror="this.remove()"><div><h2>Kurye Paneli</h2><span class="live-dot ${fbRef?'':'off'}">${fbRef?'Canlı':'Bağlantı yok'}</span></div></div>
       <div class="cr-hbtns">
         <button type="button" class="icon-btn" id="cr-sound" title="Ses">${soundEnabled?'🔔':'🔕'}</button>
         <button type="button" class="icon-btn" id="cr-pass" title="Şifre değiştir">🔑</button>
@@ -5717,27 +5748,32 @@ function renderAdminPartners(root){
   const P = partnersList();
   root.innerHTML = `
     <div class="card">
-      <div class="card-head"><div><h3>🤝 İş Ortakları</h3><div class="hint" style="margin-top:4px;">Birlikte çalıştığınız işletmeleri (tatlıcı, kahveci…) burada tanımlayın. Eklerken veya ✎ ile düzenlerken "Hangi kategorilerde görünsün?" kısmından kategori(ler)i işaretleyin: o kategorilerin ürünleri müşteride işletmenin logosu ve rengiyle ayrı çerçevede görünür.</div></div>
+      <div class="card-head"><div><h3>🤝 İş Ortakları</h3><div class="hint" style="margin-top:4px;">Birlikte çalıştığınız işletmeleri (tatlıcı, kahveci…) burada tanımlayın. Ürünlerini önce Menü sekmesinden normal ürün gibi ekleyin, sonra burada ✎ ile "Hangi ürünler bu işletmenin?" kısmından işaretleyin (ya da ürünü düzenlerken "Bu ürün kimin?" alanından seçin). O ürünler kendi kategorisinde, sizin ürünlerinizin altında işletmenin logosuyla ayrı çerçevede görünür. Birden çok iş ortağı varsa bu listedeki sırayla alt alta dizilir.</div></div>
         <button class="btn btn-sm btn-primary" id="pt-add">${ICONS.plus} İş Ortağı Ekle</button></div>
       ${P.length? `<div class="pt-list">${P.map(p=>{
-        const cats = state.categories.filter(c=>c.partnerId===p.id), sl = partnerSales(p), on = p.on!==false;
+        const its = state.items.filter(it=>it.partnerId===p.id && !isDaily(it)), sl = partnerSales(p), on = p.on!==false;
         return `<div class="pt-row ${on?'':'off'}" style="--pc:${safeColor(p.color)}">
           ${partnerLogo(p,'pt-logo')}
           <div class="pt-info"><b>${escapeHtml(p.name)}</b>${on? '' : ' <span class="adm-tag">PASİF</span>'}
-            <small>${cats.length? 'Kategoriler: ' + cats.map(c=>escapeHtml(c.name)).join(', ') : '⚠️ Henüz bir kategoriye bağlı değil — ✎ ile düzenleyip kategori işaretleyin'}</small>
+            <small>${its.length? its.length + ' ürün: ' + its.slice(0,6).map(it=>escapeHtml(it.name)).join(', ') + (its.length>6? '…' : '') : '⚠️ Henüz ürünü yok — ✎ ile düzenleyip ürünlerini işaretleyin'}</small>
             <div class="pt-sales"><span>Bu ay <b>${sl.cur.q} adet · ${fmtPrice(sl.cur.t)}</b></span><span>Geçen ay <b>${sl.prev.q} adet · ${fmtPrice(sl.prev.t)}</b></span></div></div>
-          <div class="row-actions"><button class="icon-btn" data-pt-edit="${escapeHtml(p.id)}" aria-label="Düzenle">${ICONS.edit}</button><button class="icon-btn" data-pt-del="${escapeHtml(p.id)}" aria-label="Sil">${ICONS.trash}</button></div>
+          <div class="row-actions">${P.length>1? `<button class="icon-btn" data-pt-up="${escapeHtml(p.id)}" ${P[0]===p?'disabled':''} aria-label="Yukarı taşı">${ICONS.up}</button><button class="icon-btn" data-pt-down="${escapeHtml(p.id)}" ${P[P.length-1]===p?'disabled':''} aria-label="Aşağı taşı">${ICONS.down}</button>` : ''}<button class="icon-btn" data-pt-edit="${escapeHtml(p.id)}" aria-label="Düzenle">${ICONS.edit}</button><button class="icon-btn" data-pt-del="${escapeHtml(p.id)}" aria-label="Sil">${ICONS.trash}</button></div>
         </div>`; }).join('')}</div>`
       : `<div class="opt-empty">Henüz iş ortağı eklenmedi. "İş Ortağı Ekle" ile başlayın.</div>`}
       <div class="hint" style="margin-top:12px;">Satış tutarları, siparişlerdeki o işletmeye ait ürünlerin müşteriye satış fiyatıdır (iptaller hariç). Ay sonu hesaplaşmasında kullanabilirsiniz.</div>
     </div>`;
   root.querySelector('#pt-add').addEventListener('click', ()=>openPartnerModal(null));
   root.querySelectorAll('[data-pt-edit]').forEach(b=>b.addEventListener('click', ()=>openPartnerModal(partnerById(b.dataset.ptEdit))));
+  root.querySelectorAll('[data-pt-up],[data-pt-down]').forEach(b=>b.addEventListener('click', ()=>{   // müşterideki alt alta sıra
+    const list = partnersList(), id = b.dataset.ptUp || b.dataset.ptDown, i = list.findIndex(x=>x.id===id), j = i + (b.dataset.ptUp ? -1 : 1);
+    if(i<0 || j<0 || j>=list.length) return;
+    [list[i], list[j]] = [list[j], list[i]]; state.settings.partners = list; saveState(); render();
+  }));
   root.querySelectorAll('[data-pt-del]').forEach(b=>b.addEventListener('click', ()=>{
     const p = partnerById(b.dataset.ptDel); if(!p) return;
-    const cats = state.categories.filter(c=>c.partnerId===p.id);
-    if(!confirm(`"${p.name}" silinsin mi?` + (cats.length? `\n${cats.map(c=>c.name).join(', ')} kategorisi normal görünüme döner (ürünler silinmez).` : ''))) return;
-    cats.forEach(c=>{ c.partnerId = null; });
+    const its = state.items.filter(it=>it.partnerId===p.id);
+    if(!confirm(`"${p.name}" silinsin mi?` + (its.length? `\nBu işletmeye bağlı ${its.length} ürün sizin ürününüz gibi görünmeye devam eder (ürünler silinmez).` : ''))) return;
+    its.forEach(it=>{ it.partnerId = null; });
     state.settings.partners = partnersList().filter(x=>x.id!==p.id);
     saveState(); render(); showToast('İş ortağı silindi');
   }));
@@ -5754,19 +5790,21 @@ function openPartnerModal(existing){
       <div class="field"><label>Instagram (opsiyonel)</label><input type="text" id="pt-insta" maxlength="40" value="${escapeHtml(p.insta||'')}" placeholder="@isletme"></div>
     </div>
     <div class="field"><label>Kısa Tanıtım (opsiyonel)</label><input type="text" id="pt-text" maxlength="90" value="${escapeHtml(p.text||'')}" placeholder="Örn. Her gün taze, el yapımı tatlılar"></div>
-    <div class="field"><label>Hangi kategorilerde görünsün?</label>
-      <div class="pt-cats">${state.categories.filter(c=>!isBundleCat(c)).sort((a,b)=>(a.order||0)-(b.order||0)).map(c=>{
-        const other = c.partnerId && existing && c.partnerId!==existing.id ? partnerById(c.partnerId) : (c.partnerId && !existing ? partnerById(c.partnerId) : null);
-        return `<label class="pt-cat"><input type="checkbox" value="${escapeHtml(c.id)}" ${existing && c.partnerId===existing.id?'checked':''}><span>${catIcon(c.name)} ${escapeHtml(c.name)}${other? `<small>şu an: ${escapeHtml(other.name)}</small>`:''}</span></label>`; }).join('')}</div>
-      <div class="hint">İşaretlediğiniz kategorilerin ürünleri müşteride bu işletmenin logosu ve rengiyle ayrı çerçevede görünür.</div></div>
-    <label class="pt-switch"><input type="checkbox" id="pt-on" ${p.on!==false?'checked':''}><span><b>Aktif</b><small>Kapatırsanız bu işletmenin bağlı olduğu kategoriler normal görünümde gösterilir (iş birliği arası için).</small></span></label>`;
+    <div class="field"><label>Hangi ürünler bu işletmenin?</label>
+      <div class="pt-items">${state.categories.filter(c=>!isBundleCat(c)).sort((a,b)=>(a.order||0)-(b.order||0)).map(c=>{
+        const its = state.items.filter(it=>it.categoryId===c.id && !isDaily(it) && !isReady(it)); if(!its.length) return '';
+        return `<div class="pt-ic"><div class="pt-ic-h">${catIcon(c.name)} ${escapeHtml(c.name)}</div>${its.map(it=>{
+          const other = it.partnerId && (!existing || it.partnerId!==existing.id) ? partnerById(it.partnerId) : null;
+          return `<label class="pt-cat"><input type="checkbox" value="${escapeHtml(it.id)}" ${existing && it.partnerId===existing.id?'checked':''}><span>${escapeHtml(it.name)}${other? `<small>şu an: ${escapeHtml(other.name)}</small>`:''}</span></label>`; }).join('')}</div>`; }).join('') || '<div class="opt-empty">Henüz ürün yok. Önce Menü sekmesinden ürünleri ekleyin.</div>'}</div>
+      <div class="hint">Önce Menü sekmesinden işletmenin ürünlerini (ör. Magnolia, Trileçe) normal ürün gibi ekleyin, sonra burada işaretleyin. İşaretli ürünler kategorisinde sizin ürünlerinizin altında bu işletmenin çerçevesinde görünür.</div></div>
+    <label class="pt-switch"><input type="checkbox" id="pt-on" ${p.on!==false?'checked':''}><span><b>Aktif</b><small>Kapatırsanız bu işletmenin ürünleri çerçevesiz, normal ürün gibi görünür (iş birliği arası için). Ürünleri gizlemek için Stok'tan "Tükendi" yapın.</small></span></label>`;
   const foot = `<button class="btn btn-ghost" id="pt-cancel">Vazgeç</button><button class="btn btn-primary" id="pt-save">${existing?'Güncelle':'Kaydet'}</button>`;
   openModal(existing? 'İş Ortağını Düzenle' : 'Yeni İş Ortağı', body, foot);
   let logo = p.logo || '';
   const prev = ()=>{ document.getElementById('pt-logo-prev').innerHTML = partnerLogo({ name: document.getElementById('pt-name').value || '?', logo }, 'pt-logo'); document.getElementById('pt-logo-del').hidden = !logo; };
   document.getElementById('pt-cancel').addEventListener('click', closeModal);
   document.getElementById('pt-name').addEventListener('input', prev);
-  document.getElementById('pt-logo').addEventListener('change', async e=>{ const f = e.target.files[0]; if(!f) return; try{ logo = await resizeImageFile(f, 240); prev(); }catch(err){ showToast('Logo okunamadı'); } });
+  document.getElementById('pt-logo').addEventListener('change', async e=>{ const f = e.target.files[0]; if(!f) return; try{ logo = await resizeImageFile(f, 240, true); prev(); }catch(err){ showToast('Logo okunamadı'); } });
   document.getElementById('pt-logo-del').addEventListener('click', ()=>{ logo = ''; prev(); });
   document.getElementById('pt-save').addEventListener('click', ()=>{
     const name = document.getElementById('pt-name').value.trim();
@@ -5778,9 +5816,9 @@ function openPartnerModal(existing){
     if(existing) Object.assign(list.find(x=>x.id===existing.id) || {}, data);
     else { pid = uid('pt'); list.push(Object.assign({ id: pid }, data)); }
     state.settings.partners = list;
-    document.querySelectorAll('.pt-cats input').forEach(cb=>{       // kategori bağlantıları
-      const c = state.categories.find(x=>x.id===cb.value); if(!c) return;
-      if(cb.checked) c.partnerId = pid; else if(c.partnerId===pid) c.partnerId = null;
+    document.querySelectorAll('.pt-items input').forEach(cb=>{      // ürün bağlantıları
+      const it = state.items.find(x=>x.id===cb.value); if(!it) return;
+      if(cb.checked) it.partnerId = pid; else if(it.partnerId===pid) it.partnerId = null;
     });
     saveState(); closeModal(); render(); showToast(existing? 'İş ortağı güncellendi' : 'İş ortağı eklendi', 'success');
   });
@@ -5828,6 +5866,22 @@ function renderAdminSettings(root){
   const s = state.settings;
   root.innerHTML = `
     ${dayOffCardHtml()}
+    <div class="card" id="brand-card">
+      <h3>🎨 Logo ve Kapak Fotoğrafı</h3>
+      <div class="br-row">
+        <div class="br-prev logo">${s.logoUrl? `<img src="${escapeHtml(s.logoUrl)}" alt="">` : `<img src="logo.png" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'Logo yok'}))">`}</div>
+        <div class="br-acts"><b>Logo</b><small>Kare (1:1) görsel en iyi sonucu verir. PNG ise şeffaf arka plan korunur.</small>
+          <div><label class="btn btn-sm btn-primary">Logo Yükle<input type="file" id="br-logo" accept="image/*" hidden></label>
+          ${s.logoUrl? `<button type="button" class="btn btn-sm btn-ghost" id="br-logo-del">Varsayılana dön</button>` : ''}</div></div>
+      </div>
+      <div class="br-row">
+        <div class="br-prev cover">${s.coverUrl? `<img src="${escapeHtml(s.coverUrl)}" alt="">` : '<span>Otomatik: Bowl fotoğrafı</span>'}</div>
+        <div class="br-acts"><b>Kapak Fotoğrafı</b><small>Menünün en üstündeki geniş görsel. Yatay fotoğraf seçin.</small>
+          <div><label class="btn btn-sm btn-primary">Kapak Yükle<input type="file" id="br-cover" accept="image/*" hidden></label>
+          ${s.coverUrl? `<button type="button" class="btn btn-sm btn-ghost" id="br-cover-del">Otomatiğe dön</button>` : ''}</div></div>
+      </div>
+      <p class="hint" style="margin:6px 0 0;">Yüklediğiniz an kaydedilir ve tüm müşterilerde görünür.</p>
+    </div>
     <div class="card">
       <h3>İşletme Bilgisi</h3>
       <div class="field"><label>İşletme Adı</label><input type="text" id="s-name" value="${escapeHtml(s.businessName)}"></div>
@@ -5897,6 +5951,17 @@ function renderAdminSettings(root){
     </div>
   `;
   bindDayOffCard(root);
+  const brandSave = (key, val, msg)=>{
+    s[key] = val || null;
+    if(fbRef) fbRef.child('settings').child(key).set(val || null).then(()=>showToast(msg, 'success')).catch(e=>showToast('Kaydetme hatası: '+e.message));
+    try{ updateHero(); }catch(e){} render();
+  };
+  root.querySelector('#br-logo').addEventListener('change', async e=>{ const f = e.target.files[0]; if(!f) return;
+    try{ brandSave('logoUrl', await resizeImageFile(f, 320, true), 'Logo güncellendi'); }catch(err){ showToast('Görsel okunamadı'); } });
+  root.querySelector('#br-cover').addEventListener('change', async e=>{ const f = e.target.files[0]; if(!f) return;
+    try{ brandSave('coverUrl', await resizeImageFile(f, 1280), 'Kapak fotoğrafı güncellendi'); }catch(err){ showToast('Görsel okunamadı'); } });
+  { const d = root.querySelector('#br-logo-del'); if(d) d.addEventListener('click', ()=>brandSave('logoUrl', null, 'Varsayılan logoya dönüldü')); }
+  { const d = root.querySelector('#br-cover-del'); if(d) d.addEventListener('click', ()=>brandSave('coverUrl', null, 'Kapak otomatiğe döndü')); }
   root.querySelector('#save-settings').addEventListener('click',()=>{
     s.businessName = root.querySelector('#s-name').value.trim() || 'RiceMore';
     s.tagline = root.querySelector('#s-tagline').value.trim();
