@@ -1923,6 +1923,7 @@ body::before{display:none!important;}
 
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-app-compat.js" onerror="window.__fbLoadFailed=true"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-database-compat.js" onerror="window.__fbLoadFailed=true"></script>
+<script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-auth-compat.js"></script>
 <script>
 /* =========================================================================
    FİREBASE AYARI — mevcut projeniz (değiştirmeyin)
@@ -2056,7 +2057,7 @@ function showToast(msg, type){
 function defaultData(){
   return {
     settings:{ businessName:'RiceMore', tagline:'Pilavdan daha fazlası', hours:'', location:'', mapsUrl:'',
-               whatsappNumber:'', currency:'₺', adminPin:'1234', emergencyClosed:false },
+               whatsappNumber:'', currency:'₺', emergencyClosed:false },
     categories:[],
     items:[],
     options: defaultOptions(),
@@ -2243,6 +2244,7 @@ function initFirebase(){
   try{
     const app = firebase.apps.length? firebase.app() : firebase.initializeApp(FIREBASE_CONFIG);
     fbRef = app.database().ref(DB_PATH);
+    initAuth();
     startReviewsListener();
     try{
       let offT = null;
@@ -2322,7 +2324,7 @@ function initFirebase(){
           startTracking();
         }
         render();
-        if(first) setTimeout(()=> isCourierUrl() ? openCourier() : location.hash==='#mutfak' ? openAdminLogin() : startWelcomeFlow(), isCourierUrl() ? 0 : 400);
+        if(first) setTimeout(()=> isCourierUrl() ? openCourier() : location.hash==='#mutfak' ? openAdminLogin('orders') : startWelcomeFlow(), isCourierUrl() ? 0 : 400);
       }, err=>{ renderSetupError('Bağlantı hatası: '+err.message); });
     });
   }catch(e){ renderSetupError('Config geçersiz görünüyor: '+e.message); }
@@ -2396,7 +2398,7 @@ function diffPaths(k, v, upd){
   Object.keys(prev).forEach(x=>{ if(!(x in cur) && prev[x]!=='') upd[k+'/'+x] = null; });
 }
 function saveKeys(keys){
-  if(!fbRef || suppressPush) return;
+  if(!fbRef || suppressPush || !isAdminUser()) return;
   const upd = {}; keys.forEach(k=>diffPaths(k, state[k], upd));
   if(!Object.keys(upd).length) return;
   fbRef.update(upd).catch(e=>showToast('Kaydetme hatası: '+e.message));
@@ -2476,6 +2478,67 @@ function sanitizeCart(){
 
 /* ============================= SİPARİŞ AKIŞI (YÖNETİCİ): CANLI DİNLEME · SES · BEKLEME SAYACI ============================= */
 let adminAuthed = false;
+/* ============================= GİRİŞ (Firebase Authentication) =============================
+   Yönetici ve kurye artık gerçek hesapla girer. Veritabanı kuralları bu iki e-postaya göre korunur:
+   menü herkese açık okunur; siparişler, kuponlar, öneriler ve tüm yazma işleri yalnızca bu hesaplara açıktır. */
+const ADMIN_EMAIL = 'yonetici@ricemore.online';
+const COURIER_EMAIL = 'kurye@ricemore.online';
+let authUser = null, authReady = false;
+const authWaiters = [];
+function authEmail(){ return String((authUser && authUser.email) || '').toLowerCase(); }
+function isAdminUser(){ return authEmail() === ADMIN_EMAIL; }
+function isStaffUser(){ return isAdminUser() || authEmail() === COURIER_EMAIL; }
+function whenAuthReady(fn){ if(authReady) fn(); else authWaiters.push(fn); }
+function fbAuth(){ try{ return (typeof firebase!=='undefined' && firebase.auth) ? firebase.auth() : null; }catch(e){ return null; } }
+function authErrText(e){
+  const c = (e && e.code) || '';
+  if(/invalid-credential|wrong-password|user-not-found|invalid-login|invalid-email/.test(c)) return 'Şifre hatalı';
+  if(/too-many-requests/.test(c)) return 'Çok fazla deneme yapıldı. Birkaç dakika sonra tekrar deneyin.';
+  if(/network-request-failed/.test(c)) return 'İnternet bağlantısı yok';
+  if(/operation-not-allowed|configuration-not-found/.test(c)) return 'Firebase\'de e-posta ile giriş henüz açılmamış';
+  return 'Giriş yapılamadı' + (c? ' (' + c + ')' : '');
+}
+function signInAs(email, pass){
+  const a = fbAuth(); if(!a) return Promise.reject({ code:'auth/network-request-failed' });
+  return a.signInWithEmailAndPassword(email, pass);
+}
+function initAuth(){
+  const a = fbAuth();
+  if(!a){ authReady = true; authWaiters.splice(0).forEach(f=>f()); return; }
+  a.onAuthStateChanged(u=>{
+    authUser = u || null;
+    const first = !authReady; authReady = true;
+    if(first) authWaiters.splice(0).forEach(f=>{ try{ f(); }catch(e){} });
+    if(isAdminUser()) cleanupOldSecrets();
+  });
+}
+function cleanupOldSecrets(){        // eski düz yazı PIN / kurye şifresi herkese açık ayarlarda durmasın
+  if(!fbRef || !state.settings) return;
+  if(state.settings.adminPin!==undefined || state.settings.courierPin!==undefined){
+    delete state.settings.adminPin; delete state.settings.courierPin;
+    fbRef.child('settings').update({ adminPin:null, courierPin:null }).catch(()=>{});
+  }
+}
+function passChangeModal(title, email, done){
+  const body = `<div class="field"><label for="pw-old">Mevcut şifre</label><input type="password" id="pw-old" autocomplete="current-password"></div>
+    <div class="field"><label for="pw-new">Yeni şifre</label><input type="password" id="pw-new" autocomplete="new-password" placeholder="En az 6 karakter"></div>
+    <div class="field"><label for="pw-new2">Yeni şifre (tekrar)</label><input type="password" id="pw-new2" autocomplete="new-password"></div>`;
+  const foot = `<button class="btn btn-ghost" id="pw-cancel">Vazgeç</button><button class="btn btn-primary" id="pw-save">Şifreyi Değiştir</button>`;
+  openModal(title, body, foot);
+  document.getElementById('pw-cancel').addEventListener('click', ()=>closeModal());
+  document.getElementById('pw-save').addEventListener('click', ()=>{
+    const o = document.getElementById('pw-old').value, n = document.getElementById('pw-new').value, n2 = document.getElementById('pw-new2').value;
+    if(n.length < 6){ showToast('Yeni şifre en az 6 karakter olmalı'); return; }
+    if(n !== n2){ showToast('Yeni şifreler aynı değil'); return; }
+    const a = fbAuth(), u = a && a.currentUser;
+    if(!u || String(u.email).toLowerCase()!==email){ showToast('Bu işlem için ' + email + ' hesabıyla giriş yapın'); return; }
+    const btn = document.getElementById('pw-save'); btn.disabled = true;
+    u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(email, o))
+      .then(()=>u.updatePassword(n))
+      .then(()=>{ closeModal(); showToast('🔑 Şifre değiştirildi', 'success'); if(done) done(); })
+      .catch(e=>{ btn.disabled = false; showToast(authErrText(e)); });
+  });
+}
 let audioCtx = null;
 let soundEnabled = localStorage.getItem('qrmenu_sound_v1') !== 'off';
 let ordersListening = false;
@@ -2548,9 +2611,12 @@ setInterval(()=>{
 }, 30000);
 
 /* Siparişler sekmesi: sadece "Siparişler" açıksa tam yeniden çiz (Ayarlar formunda yazılanlar silinmesin) */
+let ordersUiDirty = false;     // pencere açıkken gelen sipariş güncellemesi: pencere kapanınca uygulanır
 function refreshAdminOrdersUI(){
-  if(view==='courier'){ if(!document.getElementById('modal-overlay')) renderCourierBody(); return; }
-  if(view==='admin' && adminTab==='kasa' && !document.getElementById('modal-overlay')){ const b = document.getElementById('kasa-root'); if(b) renderKasaBody(b); }
+  const ovOpen = !!document.getElementById('modal-overlay');
+  if(ovOpen && (view==='courier' || (view==='admin' && adminTab==='kasa'))) ordersUiDirty = true;
+  if(view==='courier'){ if(!ovOpen) renderCourierBody(); return; }
+  if(view==='admin' && adminTab==='kasa' && !ovOpen){ const b = document.getElementById('kasa-root'); if(b) renderKasaBody(b); }
   if(view!=='admin') return;
   if(adminTab==='orders'){ render(); return; }
   const tab = document.querySelector('[data-atab="orders"]');
@@ -2564,7 +2630,7 @@ function startOrdersListener(){
     state.orders = toList(snap.val());
     refreshAdminOrdersUI();
     try{ ntfyBackupCheck(); }catch(e){}
-  }, err=>{ showToast('Siparişler okunamadı: ' + err.message); });
+  }, err=>{ ordersListening = false; showToast(/permission/i.test(err.message||'') ? 'Siparişleri görmek için tekrar giriş yapın' : 'Siparişler okunamadı: ' + err.message); });
   setInterval(()=>{ try{ ntfyBackupCheck(); }catch(e){} }, 10000);
   ref.on('child_added', snap=>{
     if(!ordersInitialDone) return;              // açılıştaki mevcut siparişler için ses çalma
@@ -2696,7 +2762,7 @@ function closeModal(ms){
   const token = ++modalToken;
   const wait = typeof ms==='number' ? ms : 330;          // kapanış animasyonu bitmeden silinmesin
   ov.classList.add('closing');
-  setTimeout(()=>{ if(token===modalToken) root.innerHTML=''; }, wait);
+  setTimeout(()=>{ if(token===modalToken){ root.innerHTML=''; if(ordersUiDirty){ ordersUiDirty = false; try{ refreshAdminOrdersUI(); }catch(e){} } } }, wait);
   const cb = modalOnClose; modalOnClose = null; if(cb) setTimeout(cb, wait + 20);
 }
 
@@ -3904,9 +3970,16 @@ const NTFY_SERVER = 'https://ntfy.sh';
 const NTFY_DEFAULT_TOPIC = 'ricemore-mutfak-96dca29b45f3eb92';
 function ntfyCfg(){ const s = state.settings; return { enabled: s.ntfyEnabled !== false, topic: String(s.ntfyTopic || NTFY_DEFAULT_TOPIC).trim() }; }
 function kitchenLink(){ return location.origin + location.pathname + '#mutfak'; }
+/* Sonuç kodları: 'ok' | 'ok-nc' (gönderildi ama cevap okunamadı) | 'http-<kod>' (ntfy reddetti) | 'net' (ntfy'ye hiç ulaşılamadı) */
 function ntfySend(body){
-  return fetch(NTFY_SERVER, { method:'POST', body: JSON.stringify(body), keepalive:true }).then(r=>r.ok).catch(()=>false);
+  const data = JSON.stringify(body);
+  return fetch(NTFY_SERVER, { method:'POST', body: data, keepalive:true })
+    .then(r=> r.ok ? 'ok' : 'http-' + r.status)
+    .catch(()=> // cevap okunamadı (bağlantı ya da tarayıcı engeli): bir de "cevapsız" modda dene
+      fetch(NTFY_SERVER, { method:'POST', body: data, mode:'no-cors', keepalive:true }).then(()=>'ok-nc').catch(()=>'net'));
 }
+const NTFY_WHY = { net:'ntfy.sh\'ye ulaşılamadı (internet / erişim engeli)', 'http-429':'ntfy günlük gönderim sınırı doldu', 'http-400':'ntfy isteği reddetti (400)', 'http-403':'kanal kilitli (403)', 'http-413':'mesaj çok büyük (413)', 'http-500':'ntfy sunucu hatası', 'http-502':'ntfy sunucu hatası', 'http-503':'ntfy sunucu hatası' };
+function ntfyWhy(code){ code = String(code||'').replace(/^fail(-bk)?:?/, ''); return NTFY_WHY[code] || (code? 'hata: ' + code : 'bilinmeyen hata'); }
 /* Bildirim garantisi:
    1) Müşterinin telefonu gönderir; olmazsa 2,5 sn ve 6 sn sonra 2 kez daha dener. Sonuç siparişe yazılır (ntfy: ok / fail).
    2) Panel / mutfak / kurye ekranı açık herhangi bir cihaz, 25 sn içinde bildirimi gitmemiş "yeni" siparişi görürse
@@ -3919,11 +3992,14 @@ function notifyKitchen(order, test, backup){
     : { topic:c.topic, title:'🔔 Yeni Sipariş Alındı! - RiceMore',
         message:`Müşteri: ${order.customerName || '—'} | Tutar: ${fmtMoney(order.total, state.settings.currency)}${order.payment? ' | Kapıda: ' + (PAY_LABEL[order.payment]||order.payment) : ''} - Detaylar için tıklayın.`,
         priority:5, tags:['bell'], click:kitchenLink() };
-  if(test) return ntfySend(body);
+  if(test) return ntfySend(body).then(code=>{ window.__ntfyLast = code; return /^ok/.test(code); });
   let n = 0;
-  const tryOnce = ()=>ntfySend(body).then(ok=>{ if(ok || ++n>=3) return ok; return new Promise(r=>setTimeout(r, n===1? 2500 : 6000)).then(tryOnce); });
-  return tryOnce().then(ok=>{
-    if(fbRef && order && order.id) fbRef.child('orders').child(order.id).child('ntfy').set(ok ? (backup? 'ok-bk' : 'ok') : (backup? 'fail-bk' : 'fail')).catch(()=>{});
+  const tryOnce = ()=>ntfySend(body).then(code=>{
+    if(/^ok/.test(code) || ++n>=3 || code==='http-429' || /^http-4/.test(code)) return code;   // sınır / red: tekrar denemek boşuna
+    return new Promise(r=>setTimeout(r, n===1? 2500 : 6000)).then(tryOnce); });
+  return tryOnce().then(code=>{
+    const ok = /^ok/.test(code);
+    if(fbRef && order && order.id) fbRef.child('orders').child(order.id).child('ntfy').set(ok ? (backup? 'ok-bk' : code) : (backup? 'fail-bk:' : 'fail:') + code).catch(()=>{});
     return ok;
   });
 }
@@ -3934,12 +4010,12 @@ function ntfyBackupCheck(){
   getOrders().forEach(o=>{
     if(!o || !o.id || o.source==='manuel' || o.status!=='yeni' || ntfyTried.has(o.id)) return;
     const st = String(o.ntfy||'');
-    if(st==='ok' || st==='ok-bk' || st==='bk' || st==='fail-bk') return;
+    if(/^ok/.test(st) || st==='bk' || /^fail-bk/.test(st)) return;
     const age = now - new Date(o.createdAt).getTime();
     if(!(age > 25000 && age < 20*60000)) return;
     ntfyTried.add(o.id);
     fbRef.child('orders').child(o.id).child('ntfy').transaction(cur=>{
-      const v = String(cur||''); return (v==='ok' || v==='ok-bk' || v==='bk' || v==='fail-bk') ? undefined : 'bk';
+      const v = String(cur||''); return (/^ok/.test(v) || v==='bk' || /^fail-bk/.test(v)) ? undefined : 'bk';
     }).then(res=>{ if(res && res.committed) notifyKitchen(o, false, true); }).catch(()=>{});
   });
 }
@@ -4631,26 +4707,48 @@ function renderTrack(){
 }
 
 /* ============================= YÖNETİCİ GİRİŞİ ============================= */
-function openAdminLogin(){
-  const body = `<div class="field"><label>Yönetici PIN</label><input type="password" id="admin-pin" inputmode="numeric" placeholder="••••"></div>`;
+function enterAdmin(tab){
+  adminAuthed = true; unlockAudio(); startOrdersListener(); startCouponsListener(); askNotifyPermission();   // giriş tıklaması = ses + bildirim izni
+  cleanupOldSecrets();
+  view = 'admin'; adminTab = tab || 'menu'; render(); window.scrollTo(0,0);
+}
+function openAdminLogin(tab){
+  if(!authReady){ whenAuthReady(()=>openAdminLogin(tab)); return; }
+  if(isAdminUser()){ closeModal(); enterAdmin(tab); return; }            // bu cihaz zaten giriş yapmış: şifre sorulmaz
+  const body = `<div class="field"><label for="admin-pass">Yönetici şifresi</label><input type="password" id="admin-pass" autocomplete="current-password" placeholder="••••••••"></div>
+    <label class="chk"><input type="checkbox" id="admin-show"> Şifreyi göster</label>
+    <p class="hint" style="margin:8px 0 0;">Bu cihaz giriş yaptıktan sonra hatırlanır; bir daha şifre sorulmaz.</p>`;
   const foot = `<button class="btn btn-ghost" id="pin-cancel">Vazgeç</button><button class="btn btn-primary" id="pin-submit">Giriş Yap</button>`;
   openModal('Yönetici Girişi', body, foot);
-  document.getElementById('pin-cancel').addEventListener('click', closeModal);
+  const inp = document.getElementById('admin-pass');
+  document.getElementById('admin-show').addEventListener('change', e=>{ inp.type = e.target.checked ? 'text' : 'password'; });
+  document.getElementById('pin-cancel').addEventListener('click', ()=>closeModal());
+  const btn = document.getElementById('pin-submit');
   const submit = ()=>{
-    const val = document.getElementById('admin-pin').value.trim();
-    if(val === (state.settings.adminPin||'1234')){
-      adminAuthed = true; unlockAudio(); startOrdersListener(); startCouponsListener(); askNotifyPermission();   // giriş tıklaması = ses + bildirim izni
-      closeModal(); view='admin'; adminTab='menu'; render();
-    }
-    else showToast('PIN hatalı');
+    if(!inp.value){ inp.focus(); return; }
+    btn.disabled = true; btn.textContent = 'Giriş yapılıyor…';
+    signInAs(ADMIN_EMAIL, inp.value).then(()=>{ closeModal(); enterAdmin(tab); })
+      .catch(e=>{ btn.disabled = false; btn.textContent = 'Giriş Yap'; showToast(authErrText(e)); inp.select(); });
   };
-  document.getElementById('pin-submit').addEventListener('click', submit);
-  document.getElementById('admin-pin').addEventListener('keydown', e=>{ if(e.key==='Enter') submit(); });
-  setTimeout(()=>{ const p = document.getElementById('admin-pin'); if(p) p.focus(); }, 300);
+  btn.addEventListener('click', submit);
+  inp.addEventListener('keydown', e=>{ if(e.key==='Enter') submit(); });
+  setTimeout(()=>{ if(document.getElementById('admin-pass')) inp.focus(); }, 300);
+}
+function adminLogout(){
+  const a = fbAuth();
+  (a ? a.signOut() : Promise.resolve()).finally(()=>{ adminAuthed = false; view = 'menu'; render(); window.scrollTo(0,0); showToast('Çıkış yapıldı'); });
 }
 
 /* ============================= YÖNETİM PANELİ ============================= */
+let adminLastTab = null;
 function renderAdmin(root){
+  const keepY = (root.dataset.view==='admin' && adminLastTab===adminTab) ? window.scrollY : 0;   // sıralama / düzenleme sonrası yer kaybolmasın
+  adminLastTab = adminTab;
+  try{ renderAdminInner(root); } finally {
+    if(keepY){ const h = document.documentElement; const prev = h.style.scrollBehavior; h.style.scrollBehavior = 'auto'; window.scrollTo(0, keepY); h.style.scrollBehavior = prev; }
+  }
+}
+function renderAdminInner(root){
   root.dataset.view = 'admin';
   root.innerHTML = `
     <div id="admin-root">
@@ -5240,14 +5338,15 @@ let courierTab = (()=>{ try{ return sessionStorage.getItem('rm_courier_tab') || 
 function courierPass(){ return String((state.settings && state.settings.courierPin) || COURIER_DEFAULT_PASS); }
 function courierToken(p){ return cyrb53('rm-kurye|' + p, 7).toString(36); }
 function isCourierUrl(){ return /\/kurye\/?$/i.test(location.pathname) || /^#kurye/i.test(location.hash) || /[?&]kurye\b/i.test(location.search); }
-function courierSaved(){ try{ return localStorage.getItem('rm_courier_ok') === courierToken(courierPass()); }catch(e){ return false; } }
+function courierSaved(){ return isStaffUser(); }
 function enterCourier(){
   unlockAudio(); startOrdersListener(); askNotifyPermission();
-  try{ localStorage.setItem('rm_courier_ok', courierToken(courierPass())); localStorage.setItem('rm_courier_app', '1'); }catch(e){}
+  try{ localStorage.removeItem('rm_courier_ok'); localStorage.setItem('rm_courier_app', '1'); }catch(e){}
   if(!/[?&]kurye\b/i.test(location.search) && !/\/kurye\/?$/i.test(location.pathname)) history.replaceState(null, '', location.pathname + (location.search ? location.search + '&kurye' : '?kurye') + '#kurye');   // adres kurye olarak kalsın
   view = 'courier'; render(); window.scrollTo(0,0);
 }
 function openCourier(){
+  if(!authReady){ whenAuthReady(openCourier); return; }
   if(courierSaved()){ enterCourier(); return; }
   view = 'courier'; render();
   const body = `<div class="field"><label for="courier-pass">Kurye Şifresi</label><input type="password" id="courier-pass" autocomplete="current-password" placeholder="••••••••"></div>
@@ -5256,39 +5355,23 @@ function openCourier(){
   openModal('🛵 Kurye Girişi', body, foot);
   const inp = document.getElementById('courier-pass');
   document.getElementById('courier-show').addEventListener('change', e=>{ inp.type = e.target.checked ? 'text' : 'password'; });
+  const cbtn = document.getElementById('courier-submit');
   const submit = ()=>{
-    if(inp.value.trim() === courierPass()){ closeModal(); setTimeout(enterCourier, 230); }
-    else { showToast('Şifre hatalı'); inp.select(); }
+    if(!inp.value){ inp.focus(); return; }
+    cbtn.disabled = true;
+    signInAs(COURIER_EMAIL, inp.value.trim()).then(()=>{ closeModal(); setTimeout(enterCourier, 230); })
+      .catch(e=>{ cbtn.disabled = false; showToast(authErrText(e)); inp.select(); });
   };
-  document.getElementById('courier-submit').addEventListener('click', submit);
+  cbtn.addEventListener('click', submit);
   inp.addEventListener('keydown', e=>{ if(e.key==='Enter') submit(); });
   setTimeout(()=>inp.focus(), 300);
 }
 function courierLogout(){
   try{ localStorage.removeItem('rm_courier_ok'); localStorage.removeItem('rm_courier_app'); }catch(e){}
-  openCourier();
+  const a = fbAuth(); (a ? a.signOut() : Promise.resolve()).finally(()=>openCourier());
 }
 function openCourierPassChange(){
-  const body = `<div class="field"><label for="cp-old">Mevcut Şifre</label><input type="password" id="cp-old" autocomplete="current-password"></div>
-    <div class="field"><label for="cp-new">Yeni Şifre</label><input type="password" id="cp-new" autocomplete="new-password" placeholder="En az 4 karakter"></div>
-    <div class="field"><label for="cp-new2">Yeni Şifre (tekrar)</label><input type="password" id="cp-new2" autocomplete="new-password"></div>`;
-  const foot = `<button class="btn btn-ghost" id="cpw-cancel">Vazgeç</button><button class="btn btn-primary" id="cpw-save">Şifreyi Değiştir</button>`;
-  openModal('🔑 Kurye Şifresini Değiştir', body, foot);
-  document.getElementById('cpw-cancel').addEventListener('click', closeModal);
-  document.getElementById('cpw-save').addEventListener('click', ()=>{
-    const o = document.getElementById('cp-old').value.trim(), n = document.getElementById('cp-new').value.trim(), n2 = document.getElementById('cp-new2').value.trim();
-    if(o !== courierPass()){ showToast('Mevcut şifre yanlış'); return; }
-    if(n.length < 4){ showToast('Yeni şifre en az 4 karakter olmalı'); return; }
-    if(n !== n2){ showToast('Yeni şifreler aynı değil'); return; }
-    setCourierPass(n); closeModal();
-  });
-}
-function setCourierPass(n){
-  if(view==='courier'){ try{ localStorage.setItem('rm_courier_ok', courierToken(n)); }catch(e){} }   // önce bu cihazın girişini yenile
-  state.settings.courierPin = n;
-  if(fbRef) fbRef.child('settings').child('courierPin').set(n).catch(e=>showToast('Kaydetme hatası: '+e.message));
-  if(view==='courier') renderCourierBody();
-  showToast('🔑 Kurye şifresi güncellendi', 'success');
+  passChangeModal('🔑 Kurye Şifresini Değiştir', COURIER_EMAIL);
 }
 function courierItemsHtml(o){
   return toList(o.items).map(li=>{
@@ -5816,7 +5899,7 @@ function renderAdminOrders(root){
         <div>
           <div class="adm-items">${toList(o.items).map(li=>{ const op = li.options;
             return `<div class="adm-item"><strong>${li.qty}x ${escapeHtml(li.name)}</strong>${li.daily? ' <span class="adm-tag daily">⭐ GÜNÜN MENÜSÜ</span>':''}${li.partner? ` <span class="adm-tag pt">🤝 İŞ ORTAĞI: ${escapeHtml(li.partner)}</span>`:''}${li.customName? `<div><span class="adm-boxname">📦 KUTU: ${escapeHtml(boxNameUpper(li.customName))}</span></div>`:''}${op? admOptsHtml(op) : ''}${li.bundle? admBundleHtml(li) : ''}</div>`; }).join('')}</div>
-          ${/^fail/.test(String(o.ntfy||''))? `<div><span class="adm-tag" style="background:#FDECEA;color:#B3261E;border-color:#F3B8B2;">🔕 Telefon bildirimi gönderilemedi</span></div>`:''}
+          ${/^fail/.test(String(o.ntfy||''))? `<div><span class="adm-tag" style="background:#FDECEA;color:#B3261E;border-color:#F3B8B2;">🔕 Telefon bildirimi gönderilemedi — ${escapeHtml(ntfyWhy(o.ntfy))}</span></div>`:''}
           ${o.source==='manuel'? `<div><span class="src-tag">${o.orderType==='dukkan'? '🏪 DÜKKAN / GEL-AL' : '📞 TELEFON SİPARİŞİ'} · MANUEL</span></div>`:''}
           <div class="hint">${fmtDateTime(o.createdAt)}${o.customerName?' · '+escapeHtml(o.customerName):''}${o.address ? ' · Adres: ' + escapeHtml(o.address) : ''}${o.note?' · Not: '+escapeHtml(o.note):''}</div>
           ${(o.phone || o.address || hasGeo(o))? `<div class="ord-contact">${o.phone? `<a class="tel-link" href="${escapeHtml(telHref(o.phone))}" title="Müşteriyi ara">📞 ${escapeHtml(fmtPhone(o.phone))}</a>`:''}${(o.address || hasGeo(o))? `<button type="button" class="tel-link map-link" data-order-map="${o.id}" title="Haritada aç / Yol tarifi">${ICONS.pin}<span>Yol Tarifi</span>${hasGeo(o)? '<i class="map-pin-dot" title="Müşteri konumu var"></i>':''}</button>`:''}</div>`:''}
@@ -6148,22 +6231,13 @@ function renderAdminSettings(root){
       </div>
     </div>
     <div class="card">
-      <h3>🛵 Kurye Şifresi</h3>
-      <p class="hint" style="margin-top:-4px;">Kurye paneli: <b>${escapeHtml(location.host||'ricemore.online')}/#kurye</b> · Şifre değişince kuryeler yeni şifreyle tekrar giriş yapar.</p>
-      <div class="field-row">
-        <div class="field"><label>Mevcut kurye şifresi</label><input type="text" id="s-cpass-cur" value="${escapeHtml(courierPass())}" readonly></div>
-        <div class="field"><label>Yeni kurye şifresi</label><input type="text" id="s-cpass-new" placeholder="En az 4 karakter" autocomplete="off"></div>
+      <h3>🔐 Hesaplar ve Şifreler</h3>
+      <p class="hint" style="margin-top:-4px;">Bu cihaz <b>${escapeHtml(authEmail()||'—')}</b> hesabıyla giriş yaptı. Kurye paneli: <b>${escapeHtml(location.host||'ricemore.online')}/#kurye</b></p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-sm" id="pw-admin">🔑 Yönetici şifresini değiştir</button>
+        <button class="btn btn-sm btn-ghost" id="admin-logout">Bu cihazdan çıkış yap</button>
       </div>
-      <button class="btn btn-sm" id="save-cpass">Kurye Şifresini Güncelle</button>
-    </div>
-    <div class="card">
-      <h3>Yönetici PIN'ini Değiştir</h3>
-      <div class="field-row">
-        <div class="field"><label>Mevcut PIN</label><input type="password" id="s-pin-old"></div>
-        <div class="field"><label>Yeni PIN</label><input type="password" id="s-pin-new"></div>
-      </div>
-      <button class="btn btn-sm" id="save-pin">PIN'i Güncelle</button>
-      <p class="hint">Bu PIN sadece rastgele ziyaretçilerin panele girmesini engeller; hassas veriler için gerçek bir güvenlik katmanı değildir.</p>
+      <p class="hint">Kurye şifresi kurye panelindeki 🔑 düğmesinden ya da Firebase konsolundan (Authentication → Users) değiştirilir.</p>
     </div>
   `;
   bindDayOffCard(root);
@@ -6209,7 +6283,7 @@ function renderAdminSettings(root){
   root.querySelector('#nt-save').addEventListener('click', ()=>{ s.ntfyEnabled = root.querySelector('#nt-on').checked; s.ntfyTopic = ntTopicEl.textContent.trim(); saveState(); showToast('Bildirim ayarları kaydedildi'); });
   root.querySelector('#nt-test').addEventListener('click', ()=>{
     const keep = s.ntfyTopic; s.ntfyTopic = ntTopicEl.textContent.trim();
-    notifyKitchen(null, true).then(ok=> showToast(ok ? 'Test bildirimi gönderildi — telefonunuzu kontrol edin' : 'Gönderilemedi. İnternet bağlantısını kontrol edin.', ok?'success':''));
+    notifyKitchen(null, true).then(ok=> showToast(ok ? 'Test bildirimi gönderildi — telefonunuzu kontrol edin' : 'Gönderilemedi: ' + ntfyWhy(window.__ntfyLast), ok?'success':''));
     s.ntfyTopic = keep;
   });
   const readCampaign = ()=>({
@@ -6224,18 +6298,8 @@ function renderAdminSettings(root){
     root.querySelector('#cp-enabled').checked = true; root.querySelector('#cp-title').value = CAMPAIGN_DEFAULT.title;
     root.querySelector('#cp-text').value = CAMPAIGN_DEFAULT.text; root.querySelector('#cp-btn').value = CAMPAIGN_DEFAULT.button;
   });
-  root.querySelector('#save-cpass').addEventListener('click',()=>{
-    const n = root.querySelector('#s-cpass-new').value.trim();
-    if(n.length < 4){ showToast('Kurye şifresi en az 4 karakter olmalı'); return; }
-    setCourierPass(n); root.querySelector('#s-cpass-cur').value = n; root.querySelector('#s-cpass-new').value = '';
-  });
-  root.querySelector('#save-pin').addEventListener('click',()=>{
-    const oldPin = root.querySelector('#s-pin-old').value;
-    const newPin = root.querySelector('#s-pin-new').value.trim();
-    if(oldPin !== (s.adminPin||'1234')){ showToast('Mevcut PIN yanlış'); return; }
-    if(!newPin){ showToast('Yeni PIN boş olamaz'); return; }
-    s.adminPin = newPin; saveState(); showToast('PIN güncellendi');
-  });
+  root.querySelector('#pw-admin').addEventListener('click', ()=>passChangeModal('🔑 Yönetici Şifresini Değiştir', ADMIN_EMAIL));
+  root.querySelector('#admin-logout').addEventListener('click', ()=>{ if(confirm('Bu cihazdan çıkış yapılsın mı? Panele tekrar girmek için şifre gerekir.')) adminLogout(); });
 }
 
 /* ============================= BAŞLAT ============================= */
