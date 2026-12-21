@@ -1866,6 +1866,15 @@ body::before{display:none!important;}
 .ys-sec > .sec-head + .ys-sub, .ys-sec > .bw-hero + .ys-sub{border-top:0;margin-top:0;padding-top:6px;}
 .ys-sub h3{margin:0;font-family:var(--font-body)!important;font-size:16.5px;font-weight:800;color:var(--rm-ink);letter-spacing:-.01em;}
 .ys-sub span{font-size:12.5px;color:#8A8F88;font-weight:600;}
+  #net-warn{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:9999;display:flex;flex-direction:column;gap:3px;padding:12px 14px;border-radius:14px;background:#FFF4E5;color:#7A4A00;border:1.5px solid #F2B44C;box-shadow:0 10px 30px rgba(0,0,0,.18);font-size:13.5px;line-height:1.4;animation:nwIn .35s ease both;}
+  #net-warn b{font-size:14.5px;}
+  @keyframes nwIn{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:none}}
+  #offline-bar{display:none;position:fixed;left:0;right:0;top:0;z-index:9998;padding:10px 14px calc(10px);padding-top:calc(10px + env(safe-area-inset-top));background:#C62828;color:#fff;font-weight:700;font-size:13.5px;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.25);}
+  body.fb-offline #offline-bar{display:block;}
+  #app-root:not([data-view="admin"]):not([data-view="courier"]) ~ #offline-bar{display:none!important;}
+  .boot-slow{text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:8px;font-size:14px;opacity:.85;animation:nwIn .4s ease both;}
+  .boot-slow p{margin:0;}
+  .load-card.ok{border-left:4px solid #2E7D32;} .load-card.mid{border-left:4px solid #F2B44C;} .load-card.bad{border-left:4px solid #C62828;}
 </style>
 
 </head>
@@ -1879,6 +1888,7 @@ body::before{display:none!important;}
   </div>
 </div>
 <div id="modal-root"></div>
+<div id="offline-bar" role="status">📡 İnternet bağlantısı koptu — yeni siparişler şu an gelmiyor olabilir. Bağlantı gelince otomatik düzelir.</div>
 <div id="toast-root" aria-live="polite"></div>
 
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-app-compat.js" onerror="window.__fbLoadFailed=true"></script>
@@ -2177,6 +2187,10 @@ function firebaseConfigured(){
 }
 function initFirebase(){
   if(!firebaseConfigured()){ renderSetupError(); return; }
+  setTimeout(()=>{                                     // 12 sn içinde menü gelmezse bekleme ekranında açıklama + yenile butonu
+    if(dataLoaded) return; const b = document.querySelector('#app-root .boot'); if(!b || b.querySelector('.boot-slow')) return;
+    b.insertAdjacentHTML('beforeend', '<div class="boot-slow"><p>Menü yükleniyor… Bağlantınız yavaş olabilir.</p><button type="button" class="btn btn-primary" onclick="location.reload()">Sayfayı Yenile</button></div>');
+  }, 12000);
   if(typeof firebase==='undefined' || window.__fbLoadFailed){
     renderSetupError('Firebase kütüphanesi yüklenemedi. Muhtemel nedenler: internet bağlantınız yok, bir reklam engelleyici / güvenlik yazılımı gstatic.com adresini engelliyor, ya da dosyayı "file://" olarak yerelden açtınız. Lütfen internete bağlıyken, reklam engelleyiciyi kapatıp, dosyayı bir web sunucusundan (GitHub Pages gibi) açarak tekrar deneyin.');
     return;
@@ -2185,10 +2199,20 @@ function initFirebase(){
     const app = firebase.apps.length? firebase.app() : firebase.initializeApp(FIREBASE_CONFIG);
     fbRef = app.database().ref(DB_PATH);
     startReviewsListener();
+    try{
+      let offT = null;
+      app.database().ref('.info/connected').on('value', snap=>{
+        const on = snap.val()===true;
+        clearTimeout(offT);
+        if(on){ document.body.classList.remove('fb-offline'); return; }
+        offT = setTimeout(()=>{ if(dataLoaded) document.body.classList.add('fb-offline'); }, 4000);   // kısa kopmalarda uyarma
+      });
+    }catch(e){}
     const loaded = {}; let settingsMissing = false, optionsMissing = false, baseMissing = false, mezeMissing = false, sauceMissing = false, riceMissing = false, meatMissing = false;
     PUBLIC_KEYS.forEach(k=>{
       fbRef.child(k).on('value', snap=>{
         const v = snap.val();
+        rememberSync(k, v);
         if(k==='settings'){
           if(!v && !loaded.settings) settingsMissing = true;
           state.settings = Object.assign(defaultData().settings, v||{});
@@ -2287,17 +2311,72 @@ function addBundleTab(){
   state.settings.bundleTabAdded = true;
   if(fbRef) fbRef.child('settings').child('bundleTabAdded').set(true);
 }
+/* ---- Az veri trafiği: sunucudaki son hâli hatırla, kayıtta yalnızca değişen parçaları gönder ----
+   Eskiden her kayıt tüm menüyü (fotoğraflar dahil) yeniden yazıyordu; o an sitede olan her müşteri hepsini
+   tekrar indiriyordu. Artık sadece değişen ürün / ayar gider. */
+const lastSync = {};                 // key -> { altAnahtar: kararlıJSON }  (null = düzgün dizi değil, tam yaz)
+const lastRaw = {};                  // key -> { altAnahtar: sunucudaki ham değer }  (alan düzeyinde fark için)
+function stableJson(v){
+  if(v===null || v===undefined) return '';
+  if(Array.isArray(v)){ const a = v.map(stableJson); while(a.length && a[a.length-1]==='') a.pop(); return a.length? '['+a.join(',')+']' : ''; }
+  if(typeof v==='object'){ const ks = Object.keys(v).sort(), parts = [];
+    ks.forEach(k=>{ const j = stableJson(v[k]); if(j!=='') parts.push(JSON.stringify(k)+':'+j); });
+    return parts.length? '{'+parts.join(',')+'}' : ''; }
+  if(typeof v==='number' && !isFinite(v)) return '';
+  return JSON.stringify(v);
+}
+function rememberSync(k, v){
+  if(v===null || v===undefined){ lastSync[k] = {}; return; }
+  if(Array.isArray(v)){ const m = {}, r = {}; v.forEach((x,i)=>{ if(x!==null && x!==undefined){ m[i] = stableJson(x); r[i] = JSON.parse(JSON.stringify(x)); } }); lastSync[k] = m; lastRaw[k] = r; return; }
+  if(typeof v==='object'){
+    if(k==='items' || k==='categories'){ lastSync[k] = null; return; }   // dizi olması gereken düğüm nesne gelmiş: ilk kayıtta düzgün dizi olarak tam yazılır
+    const m = {}, r = {}; Object.keys(v).forEach(x=>{ m[x] = stableJson(v[x]); r[x] = v[x]===undefined? null : JSON.parse(JSON.stringify(v[x])); }); lastSync[k] = m; lastRaw[k] = r; return; }
+  lastSync[k] = null;
+}
+function diffPaths(k, v, upd){
+  const prev = lastSync[k];
+  if(!prev || v===null || typeof v!=='object'){ upd[k] = (v===undefined? null : v); return; }
+  const cur = {};
+  if(Array.isArray(v)) v.forEach((x,i)=>{ cur[i] = x; }); else Object.keys(v).forEach(x=>{ cur[x] = v[x]; });
+  const raw = lastRaw[k] || {};
+  const isObj = o => o && typeof o==='object' && !Array.isArray(o);
+  Object.keys(cur).forEach(x=>{
+    const j = stableJson(cur[x]); if(prev[x]===j) return;
+    const a = raw[x], b = cur[x];
+    if(isObj(a) && isObj(b) && j!==''){                 // ürünün yalnızca değişen alanları (ör. sadece "available" ya da "price")
+      new Set([...Object.keys(a), ...Object.keys(b)]).forEach(f=>{
+        const fj = stableJson(b[f]); if(stableJson(a[f])!==fj) upd[k+'/'+x+'/'+f] = (fj===''? null : b[f]); });
+    } else upd[k+'/'+x] = (j===''? null : b);
+  });
+  Object.keys(prev).forEach(x=>{ if(!(x in cur) && prev[x]!=='') upd[k+'/'+x] = null; });
+}
+function saveKeys(keys){
+  if(!fbRef || suppressPush) return;
+  const upd = {}; keys.forEach(k=>diffPaths(k, state[k], upd));
+  if(!Object.keys(upd).length) return;
+  fbRef.update(upd).catch(e=>showToast('Kaydetme hatası: '+e.message));
+}
 function saveState(){
-  if(fbRef && !suppressPush){
-    // orders burada YAZILMAZ: siparişler 'orders/<id>' altında kalır, menü/ayar kaydı sipariş verisini ezmez.
-    const copy = Object.assign({}, state); delete copy.orders; delete copy.reviews;   // yorumlar kendi yolunda yazılır, menü kaydı onları ezmez
-    fbRef.update(copy).catch(e=>showToast('Kaydetme hatası: '+e.message));
-  }
+  // orders burada YAZILMAZ: siparişler 'orders/<id>' altında kalır. Yorumlar da kendi yolunda yazılır.
+  saveKeys(Object.keys(state).filter(k=>k!=='orders' && k!=='reviews'));
 }
 function pushOrder(order){
   if(!fbRef){ showToast('Bağlantı yok, sipariş iletilemedi. Lütfen internetinizi kontrol edip tekrar deneyin.'); return false; }
-  fbRef.child('orders').child(order.id).set(order).catch(e=>{ console.error(e); showToast('Sipariş iletilemedi: '+e.message); });
+  let acked = false;
+  const warn = setTimeout(()=>{ if(!acked) showNetWarn(true); }, 10000);   // 10 sn içinde sunucu onaylamazsa uyar
+  fbRef.child('orders').child(order.id).set(order).then(()=>{
+    acked = true; clearTimeout(warn);
+    if(document.getElementById('net-warn')){ showNetWarn(false); showToast('✅ Siparişiniz bize ulaştı', 'success'); }
+  }).catch(e=>{ clearTimeout(warn); console.error(e); showNetWarn(false); showToast('Sipariş iletilemedi: '+e.message); });
   return true;
+}
+function showNetWarn(on){
+  let el = document.getElementById('net-warn');
+  if(!on){ if(el) el.remove(); return; }
+  if(el) return;
+  el = document.createElement('div'); el.id = 'net-warn'; el.setAttribute('role','alert');
+  el.innerHTML = '<b>⚠️ Siparişiniz henüz bize ulaşmadı</b><span>İnternet bağlantınız zayıf görünüyor. Lütfen bu sayfayı kapatmayın; bağlantı gelince sipariş otomatik gönderilecek.</span>';
+  document.body.appendChild(el);
 }
 /* Firebase siparişleri id anahtarlı nesne döndürür; her iki biçimi de güvenle okuyan yardımcı */
 function getOrders(){
@@ -4887,7 +4966,7 @@ function openItemModal(existing, daily){
   document.getElementById('it-photo-input').addEventListener('change', async e=>{
     const file = e.target.files[0]; if(!file) return;
     document.getElementById('it-photo-drop').textContent = 'Yükleniyor...';
-    try{ photoData = await resizeImageFile(file, 900); document.getElementById('it-photo-url').value = ''; showPhoto(); }
+    try{ photoData = await resizeImageFile(file, 720); document.getElementById('it-photo-url').value = ''; showPhoto(); }
     catch(err){ showToast('Fotoğraf işlenemedi'); showPhoto(); }
   });
   document.getElementById('it-photo-url').addEventListener('change', e=>{
@@ -4946,7 +5025,7 @@ function openItemModal(existing, daily){
 }
 
 /* --- Yönetim: Stok Yönetimi --- */
-function saveItemsNow(){ if(fbRef) fbRef.child('items').set(state.items).catch(e=>showToast('Kaydetme hatası: '+e.message)); }
+function saveItemsNow(){ saveKeys(['items']); }   // yalnızca değişen ürünler gönderilir
 function saveOptionsNow(){ if(fbRef) fbRef.child('options').set(state.options).catch(e=>showToast('Kaydetme hatası: '+e.message)); }
 function renderAdminStock(root){
   const cats = state.categories, opts = state.options;
@@ -5862,10 +5941,41 @@ function renderAdminCoupons(root){
 }
 
 /* --- Yönetim: Ayarlar --- */
+function siteLoadBytes(){
+  const d = { settings: state.settings, categories: state.categories, items: state.items, options: state.options, reviews: state.reviews };
+  return new Blob([JSON.stringify(d)]).size;
+}
+function bigPhotos(){ return state.items.filter(it=>typeof it.photoUrl==='string' && it.photoUrl.startsWith('data:image') && it.photoUrl.length > 95000); }
+function siteLoadCardHtml(){
+  const b = siteLoadBytes(), mb = b/1048576, visits = Math.floor(10*1024/Math.max(mb,0.01)), big = bigPhotos().length;
+  const lvl = mb < 0.8 ? 'ok' : mb < 2 ? 'mid' : 'bad';
+  return `<div class="card load-card ${lvl}" id="load-card"><h3>📶 Site Yükü</h3>
+    <p style="margin:0 0 6px;">Her müşteri menüyü açtığında <b>${mb<0.1? Math.round(b/1024)+' KB' : mb.toFixed(2).replace('.',',')+' MB'}</b> veri indiriyor.</p>
+    <p class="hint" style="margin:0 0 10px;">Firebase ücretsiz planı ayda 10 GB indirmeye izin verir: bu boyutla aylık yaklaşık <b>${visits.toLocaleString('tr-TR')}</b> menü açılışı. Ürün fotoğrafları bu yükün büyük kısmıdır.</p>
+    ${big? `<button type="button" class="btn btn-primary btn-sm" id="shrink-photos">📉 ${big} büyük fotoğrafı küçült</button><p class="hint" style="margin:8px 0 0;">Fotoğraflar telefonda aynı netlikte görünür, boyutları yaklaşık yarıya iner. Bir kez yapmanız yeterli.</p>` : '<p class="hint" style="margin:0;">✅ Fotoğraflar zaten optimize.</p>'}
+  </div>`;
+}
+function shrinkDataUrl(url, maxW, q){
+  return new Promise((res, rej)=>{ const img = new Image(); img.onload = ()=>{
+    const sc = Math.min(1, maxW / img.width), c = document.createElement('canvas');
+    c.width = Math.round(img.width*sc); c.height = Math.round(img.height*sc);
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(img, 0, 0, c.width, c.height);
+    res(c.toDataURL('image/jpeg', q)); }; img.onerror = rej; img.src = url; });
+}
+async function shrinkAllPhotos(btn){
+  const list = bigPhotos(); if(!list.length) return;
+  if(btn){ btn.disabled = true; btn.textContent = 'Küçültülüyor…'; }
+  let done = 0;
+  for(const it of list){
+    try{ const n = await shrinkDataUrl(it.photoUrl, 720, 0.7); if(n.length < it.photoUrl.length){ it.photoUrl = n; done++; } }catch(e){}
+  }
+  saveItemsNow(); showToast(done? `${done} fotoğraf küçültüldü` : 'Fotoğraflar zaten küçük', 'success'); render();
+}
 function renderAdminSettings(root){
   const s = state.settings;
   root.innerHTML = `
     ${dayOffCardHtml()}
+    ${siteLoadCardHtml()}
     <div class="card" id="brand-card">
       <h3>🎨 Logo ve Kapak Fotoğrafı</h3>
       <div class="br-row">
@@ -5951,6 +6061,7 @@ function renderAdminSettings(root){
     </div>
   `;
   bindDayOffCard(root);
+  { const sb = root.querySelector('#shrink-photos'); if(sb) sb.addEventListener('click', ()=>shrinkAllPhotos(sb)); }
   const brandSave = (key, val, msg)=>{
     s[key] = val || null;
     if(fbRef) fbRef.child('settings').child(key).set(val || null).then(()=>showToast(msg, 'success')).catch(e=>showToast('Kaydetme hatası: '+e.message));
