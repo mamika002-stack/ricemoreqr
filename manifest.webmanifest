@@ -1,12 +1,12 @@
 {
-  "name": "RiceMore · Menü & Sipariş",
-  "short_name": "RiceMore",
-  "description": "RiceMore — Pilavdan daha fazlası. Menü ve online sipariş.",
+  "name": "Emkey Eats · Menü & Sipariş",
+  "short_name": "Emkey Eats",
+  "description": "Emkey Eats · Bergama. Menü ve online sipariş.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0B0C0E",
-  "theme_color": "#0B0C0E",
+  "background_color": "#FFFFFF",
+  "theme_color": "#FFFFFF",
   "lang": "tr",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },

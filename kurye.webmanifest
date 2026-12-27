@@ -1,7 +1,7 @@
 {
-  "name": "RiceMore Kurye",
-  "short_name": "RiceMore Kurye",
-  "description": "RiceMore kurye paneli",
+  "name": "Emkey Eats Kurye",
+  "short_name": "Emkey Eats Kurye",
+  "description": "Emkey Eats kurye paneli",
   "id": "/?kurye",
   "start_url": "/?kurye",
   "scope": "/",

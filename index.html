@@ -7,14 +7,14 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="RiceMore">
-<meta name="description" content="RiceMore — Pilavdan daha fazlası. QR menü ve online sipariş.">
-<title>RiceMore · Menü & Sipariş</title>
-<link rel="icon" type="image/png" href="logo.png">
+<meta name="apple-mobile-web-app-title" content="Emkey Eats">
+<meta name="description" content="Emkey Eats · Bergama. QR menü ve online sipariş.">
+<title>Emkey Eats · Menü & Sipariş</title>
+<link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <script>
 /* KURYE KISAYOLU: kurye adresinde (#kurye, ?kurye, /kurye) sayfa yalnızca kurye manifest'ini görür,
-   böylece "Ana Ekrana Ekle" kısayolu "RiceMore Kurye" adıyla ricemore.online/?kurye olarak açılır.
+   böylece "Ana Ekrana Ekle" kısayolu "Emkey Eats Kurye" adıyla ricemore.online/?kurye olarak açılır.
    Hiçbir kod #kurye / ?kurye kısmını adresten silmez. */
 (function(){
   try{   // Android: ana ekran kısayolu kurye adresi olmadan açıldıysa ve bu telefonda kurye giriş yapmışsa kurye moduna dön
@@ -26,8 +26,8 @@
   document.write('<link rel="manifest" id="app-manifest" href="' + (k ? 'kurye.webmanifest' : 'manifest.webmanifest') + '">');
   if(!k) return;
   window.__courierMode = true;
-  document.title = 'RiceMore Kurye';
-  var t = document.querySelector('meta[name="apple-mobile-web-app-title"]'); if(t) t.setAttribute('content', 'RiceMore Kurye');
+  document.title = 'Emkey Eats Kurye';
+  var t = document.querySelector('meta[name="apple-mobile-web-app-title"]'); if(t) t.setAttribute('content', 'Emkey Eats Kurye');
   // adres çubuğunda ?kurye da dursun: iPhone "Ana Ekrana Ekle" bu adresi kaydeder (# kısmını atsa bile ?kurye kalır)
   try{ if(!/[?&]kurye\b/i.test(location.search)) history.replaceState(null, '', location.pathname + (location.search ? location.search + '&kurye' : '?kurye') + '#kurye'); }catch(e){}
 })();
@@ -1103,7 +1103,7 @@
   .cr-wrap{max-width:720px;margin:0 auto;padding:calc(12px + var(--safe-t)) 14px calc(40px + var(--safe-b));}
   .cr-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:20px;margin-bottom:14px;}
   .cr-brand{display:flex;align-items:center;gap:10px;min-width:0;}
-  .cr-brand img{height:38px;width:auto;}
+  .cr-brand img{height:40px;width:auto;padding:3px 5px;border-radius:9px;background:#FFFFFF;}
   .cr-brand h2{margin:0;font-family:var(--font-display);font-size:20px;}
   .cr-hbtns{display:flex;gap:6px;align-items:center;}
   .otabs.cr-tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important;}
@@ -1340,7 +1340,7 @@ button.bowl-tag.ready-edit{text-decoration-color:rgba(197,160,89,0.45)}
 
 
 /* ==========================================================================
-   RiceMore · KREM & ORMAN YEŞİLİ TEMA KATMANI
+   Emkey Eats · KREM & ORMAN YEŞİLİ TEMA KATMANI
    Yalnızca görünüm: hiçbir ID, sınıf, işleyici veya veri yapısı değişmez.
    Bu blok silinirse uygulama eski koyu-altın temaya döner.
    ========================================================================== */
@@ -1511,7 +1511,7 @@ main#menu-list{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px));}
 
 
 /* ==========================================================================
-   YEMEKSEPETİ TARZI RESTORAN SAYFASI — yalnızca görünüm (RiceMore renkleri)
+   YEMEKSEPETİ TARZI RESTORAN SAYFASI — yalnızca görünüm (işletme renkleri)
    ========================================================================== */
 :root{ --ys-bg:#F4F2EC; --ys-line:#ECE6DA; --ys-ease:cubic-bezier(.2,.8,.2,1); --ys-spring:cubic-bezier(.16,1,.3,1); }
 html{scroll-behavior:auto;}
@@ -1913,13 +1913,142 @@ body::before{display:none!important;}
 .li-price i{font-style:normal;font-weight:500;opacity:.85;}
 .cr-li .li-price{font-size:14.5px;font-weight:800;}
 </style>
+<style id="rm-vitrin">
+/* ==========================================================================
+   VİTRİN · AYDINLIK TEMA: açık zemin, beyaz kart, taze yeşil. Önce "Kendi bowlunu oluştur", sonra büyük fotoğraflı hazır bowl'lar.
+   Yalnızca müşteri ekranı: renkler body.aydin sınıfıyla gelir, panel ve kurye ekranında bu sınıf yoktur.
+   Renk değiştirmek için ilk satırlar yeterli. İşletme adı ve logo panelden gelir.
+   ========================================================================== */
+body.aydin{
+  --rm-cream:#F7F9F4; --rm-card:#FFFFFF; --rm-sand:#EDF4E5; --rm-line:#DFE7D7;
+  --rm-green:#1F5A28; --rm-green-2:#18481F; --rm-green-soft:rgba(31,90,40,.12);
+  --rm-gold:#86C440; --rm-gold-ink:#1F5A28; --rm-ink:#16241A; --rm-ink-2:#4F5E53; --misir:#F28A1E;
+  --rm-shadow:0 1px 2px rgba(22,50,20,.05), 0 8px 24px -12px rgba(22,50,20,.16);
+  --rm-shadow-lg:0 2px 4px rgba(22,50,20,.05), 0 22px 48px -18px rgba(22,50,20,.24);
+  --ys-bg:#F7F9F4; --ys-line:#DFE7D7;
+  --bg:#F7F9F4; --bg-2:#EDF4E5; --glass-strong:rgba(247,249,244,.96); --glass-border:#DFE7D7;
+  --text:#16241A; --text-dim:#4F5E53; --text-faint:#637166;
+  --gold:#1F5A28; --gold-2:#1F5A28; --gold-3:#18481F; --gold-ink:#FFFFFF; --gold-soft:rgba(134,196,64,.2);
+  --ok:#1F5A28; --ok-soft:rgba(31,90,40,.1);
+  --panel-2:#EDF4E5; --bg-elev:#EDF4E5; --border:#DFE7D7; --shadow:var(--rm-shadow-lg);
+  --font-display:'Plus Jakarta Sans','Manrope',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  color:var(--rm-ink);
+}
+/* marka satırı */
+#hero .vt-bar{position:relative;display:flex;align-items:center;justify-content:center;min-height:calc(62px + var(--safe-t));padding:calc(8px + var(--safe-t)) 60px 8px;
+  background:linear-gradient(var(--rm-green),var(--rm-green)) top/100% var(--safe-t) no-repeat #FFFFFF;}
+#hero .vt-bar .hero-brand{display:flex;flex-direction:row;align-items:center;gap:10px;width:auto;}
+#hero .vt-logo{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:13px;border:1px solid var(--rm-line);background:#FFFFFF;overflow:hidden;}
+#hero .vt-logo[hidden]{display:none;}
+#hero .vt-logo .hero-logo{width:100%;height:100%;max-height:none;padding:3px;object-fit:contain;filter:none;animation:none;}
+#hero .vt-logo .hero-logo.own{padding:0;object-fit:cover;}
+#hero .hero-brand.yazi .vt-logo{width:130px;height:72px;border:0;border-radius:0;background:none;overflow:visible;} #hero .hero-brand.yazi .hero-logo{padding:0;}
+#hero .hero-brand.yazi .brand-trigger{display:none;} #hero .hero-brand.yazi .vt-logo[hidden]{display:none;} #hero .hero-brand.yazi .vt-logo[hidden] + .brand-trigger{display:block;}
+#hero .vt-bar .brand-name{font-size:22px!important;font-weight:800!important;letter-spacing:-.03em;color:var(--rm-ink)!important;-webkit-text-fill-color:var(--rm-ink)!important;}
+#hero .vt-bar .brand-name em{color:var(--rm-green);-webkit-text-fill-color:var(--rm-green);}
+#hero .vt-bar .hero-qr{top:calc(11px + var(--safe-t))!important;border:1px solid var(--rm-line)!important;box-shadow:none!important;}
+/* kapak */
+#hero .ys-cover.vt{height:auto;aspect-ratio:1200/878;max-height:440px;width:100%;background:#EDF1EA;}
+#hero .vt::after{display:none;}
+#hero .vt .ys-cover-img{object-position:50% 42%;}
+#hero .vt .ys-cover-ph{color:rgba(31,90,40,.25);}
+#hero .vt-in{padding:18px 18px 4px;}
+#hero .vt-in .brand-tag{margin:0!important;font-family:var(--font-display)!important;font-size:clamp(29px,8.5vw,46px)!important;font-weight:800!important;line-height:1.08!important;letter-spacing:-.03em!important;color:var(--rm-ink)!important;text-wrap:balance;}
+#hero .vt-cta{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;max-width:440px;min-height:56px;margin-top:15px;padding:8px 20px;border:0;border-radius:17px;background:var(--rm-green);color:#FFFFFF;font-family:inherit;font-size:17px;text-align:left;cursor:pointer;}
+#hero .vt-cta b{font-weight:800;} #hero .vt-cta span{flex:none;font-size:15.5px;font-weight:700;}
+#hero .vt-cta:active{transform:scale(.985);}
+#hero .vt-in .hero-info{margin:13px 0 0!important;padding-top:0;border-top:0;}
+#hero .vt-in .info-chip + .info-chip::before{color:#7E8C80;}
+@media (min-width:640px){ #hero .ys-cover.vt{border-radius:0 0 20px 20px;} #hero .vt-bar{justify-content:flex-start;padding-left:18px;} }
+
+/* bölümler */
+.aydin .toolbar{background:linear-gradient(var(--rm-green),var(--rm-green)) top/100% var(--safe-t) no-repeat rgba(255,255,255,.97)!important;}
+.aydin .chip.active{color:var(--rm-ink)!important;} .aydin .tab-ink{height:4px;background:var(--misir);}
+.aydin .ys-search .search{border-color:#C9D5BF!important;}
+.aydin #menu-list .ys-sec .sec-head h2,.aydin #menu-list .mn-band h2{font-family:var(--font-display)!important;font-size:25px!important;font-weight:800!important;line-height:1.15;letter-spacing:-.025em;color:var(--rm-ink)!important;}
+.aydin .ys-sec .sec-head span,.aydin .ys-sub span{color:var(--rm-ink-2);}
+.aydin .ys-item .item-name{font-weight:800!important;} .aydin .ys-item .item-desc{color:var(--rm-ink-2)!important;font-size:14px;-webkit-line-clamp:3;}
+.aydin .ys-item:active{background:#F1F6EB;} @media (hover:hover){ .aydin .ys-item:hover{background:#FAFCF7;} }
+.aydin .ys-pr .price,.aydin .bk-foot .price{color:var(--rm-green)!important;} .aydin .ys-pr s,.aydin .bk-foot s{color:var(--rm-ink-2);opacity:1;}
+.aydin .ys-sz,.aydin .cl-size{background:var(--rm-sand);color:#2B4A26;}
+.aydin .ys-tag{background:#E3F2D3;color:#23602A;} .aydin .ys-tag.gold{background:var(--misir);color:#231300;} .aydin .ys-tag.soft{background:var(--rm-sand);color:#2B4A26;}
+.aydin .ys-edit{font-size:13px;color:var(--rm-green);}
+.aydin .ys-media > img{background:var(--rm-sand);box-shadow:0 0 0 1px var(--rm-line);} .aydin .ys-media > .ph{background:var(--rm-sand);color:rgba(31,90,40,.3);}
+.aydin .ys-ctl .cc-btn{background:var(--rm-green)!important;box-shadow:0 0 0 3px #FFFFFF!important;} .aydin .ys-ctl .cc-btn svg{color:#FFFFFF!important;}
+.aydin .ys-ctl .cc-n{background:var(--misir)!important;color:#231300!important;}
+
+/* kendi bowlunu oluştur */
+.aydin .bw-hero{aspect-ratio:auto;border:1px solid var(--rm-line);border-radius:20px;background:#FFFFFF;box-shadow:none;color:var(--rm-ink);}
+.aydin .bw-img{position:relative;display:block;inset:auto;height:auto;aspect-ratio:16/11;max-height:330px;overflow:hidden;background:var(--rm-sand);}
+.aydin .bw-shade{display:none;}
+.aydin .bw-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 12px 12px 16px;}
+.aydin .bw-txt{position:static;color:var(--rm-ink);} .aydin .bw-txt b{font-size:20px;font-weight:800;letter-spacing:-.02em;}
+.aydin .bw-cta{position:static;flex:none;height:44px;padding:0 14px 0 16px;border-radius:13px;background:var(--rm-green);color:#FFFFFF;font-size:15px;}
+.bw-steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 16px;margin:14px 16px 8px;padding:0;list-style:none;font-size:14px;line-height:1.4;color:var(--rm-ink-2);}
+.bw-steps li{border-top:4px solid var(--rm-gold);padding-top:8px;} .bw-steps b{display:block;font-size:15.5px;color:var(--rm-ink);}
+@media (min-width:640px){ .bw-steps{grid-template-columns:repeat(4,minmax(0,1fr));} }
+
+/* hazır bowl kartları */
+.bk-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding:12px 16px 14px;}
+@media (min-width:640px){ .bk-grid{grid-template-columns:repeat(2,minmax(0,1fr));} }
+.bk-card{position:relative;overflow:hidden;border:1px solid var(--rm-line);border-radius:20px;background:#FFFFFF;cursor:pointer;}
+.bk-media{position:relative;aspect-ratio:1/.86;background:var(--rm-sand);}
+.bk-media > img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 60%;}
+.bk-media .ph{position:absolute;inset:0;display:grid;place-items:center;color:rgba(31,90,40,.25);} .bk-media .ph svg{width:30%;height:30%;}
+.bk-media .sold{position:absolute;inset:0;display:grid;place-items:center;background:rgba(255,255,255,.65);} .bk-media .sold span{padding:6px 14px;border-radius:10px;background:#FFFFFF;color:var(--danger);font-weight:800;font-size:14px;}
+.bk-tag{position:absolute;left:12px;top:12px;padding:5px 11px;border-radius:14px;background:var(--misir);color:#231300;font-size:13px;font-weight:800;}
+.bk-body{padding:14px 16px 15px;}
+.bk-body h3{margin:0;font-family:var(--font-display);font-size:20px;font-weight:800;line-height:1.2;letter-spacing:-.02em;color:var(--rm-ink);}
+.bk-body p{margin:4px 0 0;font-size:15px;line-height:1.5;color:var(--rm-ink-2);}
+.bk-foot{display:flex;align-items:center;flex-wrap:wrap;gap:6px 9px;margin-top:11px;padding-right:54px;min-height:44px;}
+.bk-foot .price{font-size:18px;font-weight:800;} .bk-foot s{font-size:14px;}
+.bk-card .ys-ctl{right:14px;bottom:15px;} .bk-card .ys-ctl .cc-btn{width:44px!important;height:44px!important;}
+
+/* menüler: taze yeşil bant, yana kayar */
+.ys-sec.mn-sec{padding:0;}
+.mn-band{padding:22px 0 24px;background:var(--rm-gold);}
+#menu-list .mn-band h2{margin:0;padding:0 16px;}
+.mn-rail{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 16px;padding:14px 16px 0;scrollbar-width:none;overscroll-behavior-x:contain;}
+.mn-rail::-webkit-scrollbar{display:none;}
+.mn-rail .bk-card{flex:0 0 min(78%,310px);scroll-snap-align:start;border:0;}
+.mn-rail .bk-media{aspect-ratio:1/1;}
+@media (min-width:600px){ .mn-band{border-radius:18px;} }
+
+/* ürün sayfası, seçimler, sepet: aynı aydınlık renkler */
+.dialog.detail .dt-media .dt-cap{position:absolute;z-index:2;right:10px;bottom:10px;padding:3px 9px;border-radius:10px;background:rgba(255,255,255,.92);color:var(--rm-ink);font-size:13px;}
+.dt-h{margin:16px 0 0;font-size:15.5px;font-weight:800;color:var(--rm-ink);}
+.dt-ing{display:flex;flex-wrap:wrap;gap:7px;margin:9px 0 14px;padding:0;list-style:none;}
+.dt-ing li{padding:6px 12px;border-radius:16px;background:var(--rm-sand);font-size:14.5px;font-weight:600;color:var(--rm-ink);}
+.aydin .overlay{background:rgba(18,38,20,.5)!important;}
+.aydin .dialog-head{background:rgba(247,249,244,.98)!important;} .aydin .dialog-head::before{background:#C9D5BF!important;}
+.aydin .dialog-foot,.aydin .modal-foot{background:rgba(255,255,255,.98)!important;}
+.aydin .dt-media{background:var(--rm-sand)!important;}
+.aydin .dialog.detail .dt-price,.aydin .dialog.bowlx .bowl-hero .price{color:var(--rm-green)!important;}
+.aydin .dialog.detail .dt-desc,.aydin .dialog.bowlx .bowl-hero p{color:var(--rm-ink-2)!important;}
+.aydin .dialog.detail .dt-note{background:var(--rm-sand)!important;color:#2F3F33!important;}
+.aydin .dialog.bowlx .opt-title,.aydin .dialog.detail .opt-title,.aydin .dialog.bowlx .bowl-name-step{background:#F1F6EB!important;}
+.aydin .dialog .opt-title small,.aydin .dialog .opt .opt-name small{color:var(--rm-ink-2);}
+.aydin .dialog.bowlx .opt-badge.req,.aydin .dialog .opt-step[data-step="size"] .opt-badge{background:#DDE7D2!important;color:#35452F!important;}
+.aydin .dialog.bowlx .opt-badge.ok{background:#DDF0CB!important;color:#226329!important;}
+.aydin .dialog.bowlx .opt:active,.aydin .dialog.detail .opt:active{background:#F1F6EB!important;}
+.aydin .dialog .opt .opt-mark{border-color:#93A38F!important;} .aydin .dialog .opt.sel .opt-mark{border-color:var(--rm-green)!important;}
+.aydin .dialog.bowlx .rice-sub{background:#F7F9F4!important;}
+.aydin .dialog .bowl-foot .stepper,.aydin .dialog .dt-foot .stepper{background:var(--rm-sand)!important;}
+.aydin .dialog #bowl-add:disabled,.aydin .dialog #dt-add:disabled,.aydin .send-wrap #cart-send[disabled]{background:#E3E8DF!important;color:#55605A!important;}
+.aydin .dialog #bowl-add:disabled .btn-sub{color:#55605A!important;}
+.aydin .btn-primary,.aydin .add-btn,.aydin .dock-cart.has{box-shadow:0 8px 18px -10px rgba(31,90,40,.6)!important;color:#FFFFFF!important;}
+.aydin .dock{box-shadow:0 10px 30px -10px rgba(22,50,20,.32)!important;} .aydin .dock-btn{color:var(--rm-ink-2)!important;}
+.aydin .dock-cart:not(.has){background:var(--rm-sand)!important;color:var(--rm-ink-2)!important;}
+.aydin .dock-cart .dc-badge{background:var(--misir)!important;color:#231300!important;}
+.aydin .c-foot{color:var(--rm-ink-2);}
+</style>
 </head>
 <body>
 
 <div id="app-root">
   <div class="boot">
-    <img class="boot-logo" src="logo.png" alt="RiceMore" onerror="this.remove();document.querySelector('.boot-name').hidden=false">
-    <div class="boot-name" hidden>RiceMore</div>
+    <img class="boot-logo" src="logo.png" alt="Emkey Eats" onerror="this.remove();document.querySelector('.boot-name').hidden=false">
+    <div class="boot-name" hidden>Emkey Eats</div>
     <div class="boot-bar"></div>
   </div>
 </div>
@@ -2062,7 +2191,7 @@ function showToast(msg, type){
 /* ============================= STATE ============================= */
 function defaultData(){
   return {
-    settings:{ businessName:'RiceMore', tagline:'Pilavdan daha fazlası', hours:'', location:'', mapsUrl:'',
+    settings:{ businessName:'Emkey Eats', tagline:'Pilavdan daha fazlası', hours:'', location:'', mapsUrl:'',
                whatsappNumber:'', currency:'₺', emergencyClosed:false },
     categories:[],
     items:[],
@@ -2206,7 +2335,7 @@ function saveCart(){ if(manual && manual.building) return; try{ localStorage.set
 function loadCustomer(){ try{ return JSON.parse(localStorage.getItem('qrmenu_customer_v1')) || {}; }catch(e){ return {}; } }
 function saveCustomer(c){ try{ localStorage.setItem('qrmenu_customer_v1', JSON.stringify(c)); }catch(e){} }
 
-function brandName(){ const n = (state.settings.businessName||'').trim(); return (!n || n==='İşletmeniz') ? 'RiceMore' : n; }
+function brandName(){ const n = (state.settings.businessName||'').trim(); return (!n || n==='İşletmeniz') ? 'Emkey Eats' : n; }
 function brandTagline(){ return (state.settings.tagline||'').trim() || 'Pilavdan daha fazlası'; }
 function mapsLink(){
   const s = state.settings;
@@ -2655,7 +2784,7 @@ function startOrdersListener(){
     playOrderSound();
     if(navigator.vibrate) navigator.vibrate([200,100,200]);
     showToast('🛎 Yeni sipariş: ' + fmtMoney(o.total, state.settings.currency));
-    if(document.hidden) localNotify('🔔 Yeni Sipariş Alındı! - RiceMore', `Müşteri: ${o.customerName||'—'} | Tutar: ${fmtMoney(o.total, state.settings.currency)} - Detaylar için tıklayın.`, 'order-'+o.id, kitchenLink());
+    if(document.hidden) localNotify('🔔 Yeni Sipariş Alındı! - Emkey Eats', `Müşteri: ${o.customerName||'—'} | Tutar: ${fmtMoney(o.total, state.settings.currency)} - Detaylar için tıklayın.`, 'order-'+o.id, kitchenLink());
     refreshAdminOrdersUI();
   }, err=>{ ordersListening = false; showToast('Sipariş dinleme hatası: ' + err.message); });
   ref.once('value').then(()=>{ ordersInitialDone = true; });
@@ -2797,6 +2926,7 @@ function resizeImageFile(file, maxW, keepAlpha){
 function render(){
   if(!dataLoaded) return;
   const root = document.getElementById('app-root');
+  document.body.classList.toggle('aydin', view==='menu');       // aydınlık tema yalnızca müşteri ekranında
   if(view==='admin'){ renderAdmin(root); }
   else if(view==='courier'){ if(root.dataset.view==='courier' && document.getElementById('cr-body')) renderCourierBody(); else renderCourier(root); }
   else { renderCustomerMenu(root); }
@@ -2828,7 +2958,7 @@ function renderCustomerMenu(root){
         </div>
         <section class="daily" id="daily" aria-label="Menüler" hidden></section>
         <main id="menu-list"></main>
-        <footer class="c-foot"><b>${escapeHtml(brandName())}</b> · ${escapeHtml(brandTagline())}</footer>
+        <footer class="c-foot"><b>${escapeHtml(brandName())}</b> · ${escapeHtml(brandTagline())}<br>Ürün görselleri temsilidir.</footer>
       </div>
       <nav class="dock glass" id="dock" aria-label="Alt menü"></nav>`;
     const input = root.querySelector('#search-input');
@@ -2907,7 +3037,7 @@ function bindSwipe(el){
   const reset = anim => { el.style.transition = anim ? 'transform .22s var(--ease), opacity .22s' : ''; el.style.transform = ''; el.style.opacity = '';
     if(anim) setTimeout(()=>{ el.style.transition = ''; }, 240); };
   el.addEventListener('touchstart', e=>{
-    if(e.touches.length !== 1 || searchQuery.trim()){ mode = 'off'; return; }
+    if(e.touches.length !== 1 || searchQuery.trim() || (e.target.closest && e.target.closest('.mn-rail'))){ mode = 'off'; return; }   // menü bandı kendi içinde kayar
     x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now(); mode = ''; dx = 0;
   }, { passive: true });
   el.addEventListener('touchmove', e=>{
@@ -2975,36 +3105,61 @@ function openSiteQR(){
   card.addEventListener('touchend', ()=>{ if(!drag) return; drag = false; card.style.transition = ''; ov.style.removeProperty('--qr-dim'); if(dy > 90) close(); else card.style.transform = ''; });
 }
 document.addEventListener('click', e=>{ if(e.target.closest && e.target.closest('#hero-qr')){ e.stopPropagation(); openSiteQR(); } }, true);
+let coverFailed = false;
+/* Vitrin: "Kendi bowlunu oluştur" ürünü (hazır ya da et olmayan, satıştaki ilk bowl) */
+function builderItem(){ const ok = it=>isBowl(it) && !isReady(it) && !isEt(it) && isOrderable(it);
+  for(const c of shownCats()){ const it = state.items.find(x=>x.categoryId===c.id && ok(x)); if(it) return it; } return null; }
+/* Kartlarda kısa yazı görünür; malzemeler ve görsel notu ürün sayfasında */
+const PHOTO_NOTE = /\s*görsel temsilidir\.?/gi;
+function hasPhotoNote(it){ return /görsel temsilidir/i.test(it.description||''); }
+function plainDesc(it){ return String(it.description||'').replace(PHOTO_NOTE, '').trim(); }
+function cardText(it){ return isBundle(it) ? bundleNames(it).join(' + ') : plainDesc(it) || (isReady(it) ? readyNames(it).join(', ') : ''); }
+function readyChips(it){ const p = readyPreset(it), ch = optById('chicken', p.chickenId);
+  return readyNames(it).map(n=> ch && n===ch.name && !/tavuk|piliç|köfte/.test(trLower(n)) ? n + ' tavuk' : n); }
+function chipList(title, list){ return list.length ? `<h4 class="dt-h">${title}</h4><ul class="dt-ing">${list.map(n=>`<li>${escapeHtml(n)}</li>`).join('')}</ul>` : ''; }
+function builderSteps(){
+  const o = state.options||{}, on = g=>toList(o[g]).filter(x=>x.available!==false), B = on('base').map(x=>trLower(x.name));
+  const base = B.length>1 ? B.slice(0,-1).join(', ') + ' ya da ' + B[B.length-1] : B.join('');
+  const free = (n, w)=> n>0 ? `${n} ${w} ücretsiz` : '', mz = [free(numOr(o.freeMeze,1),'meze'), free(numOr(o.freeSauce,1),'sos')].filter(Boolean).join(', ');
+  return `<ul class="bw-steps">${[['Taban', base ? base[0].toLocaleUpperCase('tr') + base.slice(1) : ''], ['Tavuk', on('chicken').length + ' çeşit'],
+    ['Garnitür', free(numOr(o.freeGarnish,3),'garnitür') || on('garnish').length + ' çeşit'], ['Meze ve sos', mz || 'İsteğe bağlı']].map(([a,b])=>`<li><b>${a}</b>${escapeHtml(b)}</li>`).join('')}</ul>`;
+}
 function updateHero(){
   const hero = document.getElementById('hero'); if(!hero) return;
   const s = state.settings, st = openStatus(s.hours);
   if(!document.getElementById('hero-brand')){        // logo bir kez çizilir, titremez
     hero.innerHTML = `
-      <div class="ys-cover" id="ys-cover"><span class="ys-cover-ph">${ICONS.bowl}</span>
-        <button type="button" class="hero-qr" id="hero-qr" aria-label="Sitenin QR kodunu büyüt">${qrSvg('qr-mini')}</button></div>
-      <div class="ys-card">
-        <div class="ys-logo" aria-hidden="true"><img class="hero-logo" src="logo.png" alt="" draggable="false" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden>${ICONS.bowl}</span></div>
+      <div class="vt-bar">
         <div class="hero-brand" id="hero-brand">
+          <span class="vt-logo"><img class="hero-logo" src="logo.png" alt="" draggable="false" onerror="this.parentNode.hidden=true"></span>
           <div class="brand-trigger"><span class="brand-name"></span></div>
           <h1 class="sr-only" id="hero-title"></h1>
-          <p class="brand-tag" id="hero-tag"></p>
-          <div class="brand-rule" aria-hidden="true"><i></i></div>
         </div>
+        <button type="button" class="hero-qr" id="hero-qr" aria-label="Sitenin QR kodunu büyüt">${qrSvg('qr-mini')}</button>
+      </div>
+      <div class="ys-cover vt" id="ys-cover"><span class="ys-cover-ph">${ICONS.bowl}</span></div>
+      <div class="vt-in">
+        <p class="brand-tag" id="hero-tag"></p>
+        <div id="hero-cta"></div>
         <div class="hero-info" id="hero-info"></div>
       </div>`;
   }
   { const n = brandName(), m = n.match(/^(.+?)([A-ZÇĞİÖŞÜ][a-zçğıöşü]+)$/);
     hero.querySelector('.brand-name').innerHTML = m ? `${escapeHtml(m[1])}<em>${escapeHtml(m[2])}</em>` : escapeHtml(n);
-    // kapak görseli: kendi bowlunu oluştur ürününün (yoksa ilk fotoğraflı ürünün) fotoğrafı
-    const ph = s.coverUrl || (state.items.find(x=>isBowl(x) && !isReady(x) && x.photoUrl) || state.items.find(x=>x.photoUrl && !isDaily(x)) || {}).photoUrl || '';
+    // kapak görseli: panelden yüklenen kapak, yoksa sitedeki kapak.jpg; o da açılmazsa kendi bowlunu oluştur ürününün fotoğrafı
+    const alt = (state.items.find(x=>isBowl(x) && !isReady(x) && x.photoUrl) || state.items.find(x=>x.photoUrl && !isDaily(x)) || {}).photoUrl || '';
+    const ph = s.coverUrl || (coverFailed ? alt : 'kapak.jpg');
     const lg = hero.querySelector('img.hero-logo'), lsrc = s.logoUrl || 'logo.png';   // panelden değiştirilebilir logo
-    if(lg && lg.getAttribute('src')!==lsrc){ lg.hidden = false; lg.nextElementSibling.hidden = true; lg.src = lsrc; }
+    document.getElementById('hero-brand').classList.toggle('yazi', !s.logoUrl && n==='Emkey Eats');   // logo.png adı zaten yazıyor: adı ikinci kez yazma
+    if(lg && lg.getAttribute('src')!==lsrc){ lg.parentNode.hidden = false; lg.classList.toggle('own', !!s.logoUrl); lg.src = lsrc; }
     if(s.logoUrl){ const fi = document.querySelector('link[rel="icon"]'); if(fi && fi.getAttribute('href')!==s.logoUrl) fi.setAttribute('href', s.logoUrl); }
     const cv = document.getElementById('ys-cover'); let im = cv.querySelector('img.ys-cover-img');
-    if(ph && !im){ im = document.createElement('img'); im.className = 'ys-cover-img'; im.alt = ''; cv.prepend(im); }
+    if(ph && !im){ im = document.createElement('img'); im.className = 'ys-cover-img'; im.alt = ''; im.addEventListener('error', ()=>{ if(im.getAttribute('src')==='kapak.jpg' && !coverFailed){ coverFailed = true; updateHero(); } }); cv.prepend(im); }
     if(im && im.getAttribute('src') !== ph){ if(ph) im.src = ph; else im.remove(); } }
   document.getElementById('hero-title').textContent = brandName();
   document.getElementById('hero-tag').textContent = brandTagline();
+  { const b = builderItem();
+    document.getElementById('hero-cta').innerHTML = b ? `<button type="button" class="vt-cta" data-bowl="${escapeHtml(b.id)}"><b>Kendi bowlunu oluştur</b><span class="num">${fmtPrice(b.price)}'den</span></button>` : ''; }
   const emg = isEmergencyClosed(), off = !emg && dayOffReason(), offNext = off ? nextOpenText() : '';
   document.getElementById('hero-info').innerHTML = (s.hours||s.location||emg||off)? `
       ${emg? `<span class="info-chip is-closed emergency" role="status"><i class="dot"></i><span>Hava Muhalefeti / Yoğunluk Nedeniyle Kapalıyız</span></span>`
@@ -3138,7 +3293,7 @@ function itemCard(it, i){
 /* ---- Yemeksepeti tarzı ürün satırı: solda ad / açıklama / fiyat, sağda kare görsel ve köşesinde + ---- */
 function rowCard(it, i){
   const id = escapeHtml(it.id), sold = it.available===false, camp = isDaily(it), ready = isReady(it);
-  const desc = isBundle(it) ? bundleNames(it).join(' + ') : ready ? readyDescText(it) : (it.description||'');
+  const desc = cardText(it);
   const old = isBundle(it) && bundleRegular(it) > it.price ? bundleRegular(it) : 0, pt = itemPartner(it);
   const tag = camp ? '<span class="ys-tag gold">★ Kampanya</span>' : ready ? '<span class="ys-tag">⚡ Hazır</span>' : it.badge && BADGE_LABEL[it.badge] ? `<span class="ys-tag">${BADGE_LABEL[it.badge]}</span>` : hasBuilder(it) ? '<span class="ys-tag soft">Kendin hazırla</span>' : '';
   return `<article class="ys-item ${sold?'soldout':''}" style="--i:${i}" data-detail="${id}" tabindex="0" aria-label="${escapeHtml(it.name)} detayını aç">
@@ -3154,6 +3309,17 @@ function rowCard(it, i){
       ${sold? '<div class="sold"><span>Tükendi</span></div>':''}
       <div class="ys-ctl" data-ctl="${id}" data-cc="1">${ctlCompact(it)}</div>
     </div>
+  </article>`;
+}
+/* ---- BÜYÜK FOTOĞRAFLI KART (hazır bowl'lar ve menüler) ---- */
+function bigCard(it){
+  const id = escapeHtml(it.id), sold = it.available===false, ready = isReady(it), desc = cardText(it);
+  const old = isBundle(it) && bundleRegular(it) > it.price ? bundleRegular(it) : 0;
+  return `<article class="bk-card ${sold?'soldout':''}" data-detail="${id}" tabindex="0" aria-label="${escapeHtml(it.name)} detayını aç">
+    <div class="bk-media">${it.photoUrl? `<img src="${escapeHtml(it.photoUrl)}" alt="${escapeHtml(it.name)}" loading="lazy" decoding="async">` : `<div class="ph">${ICONS.bowl}</div>`}${sold? '<div class="sold"><span>Tükendi</span></div>': isBundle(it)? '<span class="bk-tag">Kampanya</span>':''}</div>
+    <div class="bk-body"><h3>${escapeHtml(it.name)}</h3>${desc? `<p>${escapeHtml(desc)}</p>`:''}
+      <div class="bk-foot">${old? `<s class="num">${fmtPrice(old)}</s>`:''}<b class="price num">${fmtPrice(itemShowPrice(it))}</b>${hasSize(it)? '<span class="ys-sz">Orta · Büyük</span>':''}${ready && !sold? `<button type="button" class="ys-edit" data-ready-edit="${id}">Değiştir</button>`:''}</div></div>
+    <div class="ys-ctl" data-ctl="${id}" data-cc="1">${ctlCompact(it)}</div>
   </article>`;
 }
 /* ---- KOMPAKT 2'Lİ IZGARA KARTI (Menüler + Hazır Bowl'lar) ---- */
@@ -3275,17 +3441,20 @@ function updateList(){
   }).filter(b=>b.n);
   const total = blocks.reduce((t,b)=>t+b.n, 0), multi = blocks.length > 1;
   const list = [].concat(...blocks.map(b=>b.own));
-  const heroIt = list.find(it=>isBowl(it) && !isReady(it) && !isEt(it) && isOrderable(it));     // vitrin: kendi bowlunu oluştur
+  const bItem = builderItem(), heroIt = bItem && list.includes(bItem) ? bItem : null;     // vitrin: kendi bowlunu oluştur
   const heroCard = heroIt ? `<button type="button" class="bw-hero" data-bowl="${escapeHtml(heroIt.id)}">
       <span class="bw-img">${heroIt.photoUrl? `<img src="${escapeHtml(heroIt.photoUrl)}" alt="" loading="lazy">` : `<span class="ph">${ICONS.bowl}</span>`}</span>
-      <span class="bw-shade"></span>
-      <span class="bw-txt"><b>Kendi Bowlunu Oluştur</b><small>Tabanını, proteinini ve garnitürünü kendin seç</small></span>
-      <span class="bw-cta">${fmtPrice(heroIt.price)}'den ${ICONS.arrow}</span>
-    </button>` : '';
-  return `<section class="ys-sec" id="sec-${escapeHtml(tab.key)}" data-sec="${escapeHtml(tab.key)}">
-    <div class="sec-head"><h2>${escapeHtml(tab.name)}</h2><span>${total} ürün</span></div>${heroCard}${blocks.map(b=>`
-      ${multi? `<div class="ys-sub"><h3>${isBundleCat(b.c)? '🍱 ' : ''}${escapeHtml(b.c.name)}</h3><span>${b.n}</span></div>` : ''}
-      ${b.own.length? rows(b.own) : ''}${b.groups.map(g=>partnerBlock(g.p, g.list, rows)).join('')}`).join('')}</section>`;
+      <span class="bw-row"><span class="bw-txt"><b>${escapeHtml(heroIt.name)}</b></span><span class="bw-cta">Seçmeye başla ${ICONS.arrow}</span></span>
+    </button>${builderSteps()}` : '';
+  const isMn = b => isBundleCat(b.c), onlyMn = blocks.length>0 && blocks.every(isMn);
+  const big = l => `<div class="bk-grid">${l.map(bigCard).join('')}</div>`;
+  const band = (title, l) => `<div class="mn-band"><h2>${escapeHtml(title)}</h2><div class="mn-rail">${l.map(bigCard).join('')}</div></div>`;
+  const body = b => { const own = heroIt ? b.own.filter(it=>it!==heroIt) : b.own;       // vitrindeki ürün listede tekrar etmesin
+    if(isMn(b)) return band(onlyMn ? tab.name : b.c.name, own);
+    const inner = (own.length? (own.every(isReady) ? big(own) : rows(own)) : '') + b.groups.map(g=>partnerBlock(g.p, g.list, rows)).join('');
+    return inner && multi ? `<div class="ys-sub"><h3>${escapeHtml(b.c.name)}</h3><span>${own.length || b.n}</span></div>${inner}` : inner; };
+  return `<section class="ys-sec ${onlyMn?'mn-sec':''}" id="sec-${escapeHtml(tab.key)}" data-sec="${escapeHtml(tab.key)}">
+    ${onlyMn? '' : `<div class="sec-head"><h2>${heroIt? 'Kendi bowlunu oluştur' : escapeHtml(tab.name)}</h2><span>${total} ürün</span></div>`}${heroCard}${blocks.map(body).join('')}</section>`;
   }).join('');
   requestAnimationFrame(()=>{ moveInk(false); });
 }
@@ -3370,13 +3539,13 @@ function renderDetail(){
       ${it.badge && BADGE_LABEL[it.badge]? `<span class="badge ${it.badge}">${BADGE_LABEL[it.badge]}</span>`:''}
       ${it.photoUrl? `<img src="${escapeHtml(it.photoUrl)}" alt="${escapeHtml(it.name)}">` : `<div class="ph">${ICONS.bowl}</div>`}
       ${sold? '<div class="sold"><span>TÜKENDİ</span></div>':''}
+      ${it.photoUrl && hasPhotoNote(it)? '<span class="dt-cap">Görsel temsilidir</span>':''}
     </div>
     <div class="dt-body">
       <h2 class="dt-name">${escapeHtml(it.name)}</h2>
       <span class="dt-price num">${fmtPrice(itemShowPrice(it))}</span>
-      ${isBundle(it)? `<p class="dt-desc"><span class="ready-in">Menüde:</span> ${escapeHtml(bundleNames(it).join(' + '))}.${it.description? ' '+escapeHtml(it.description) : ''} ${bundleHasCustom(it)? '<b class="ready-hint">İstersen değiştirebilirsin.</b>' : ''}</p>`
-        : isReady(it)? `<p class="dt-desc"><span class="ready-in">İçinde:</span> ${escapeHtml(readyDescText(it))}. <b class="ready-hint">İstersen değiştirebilirsin.</b></p>`
-        : `<p class="dt-desc ${it.description?'':'empty'}">${it.description? escapeHtml(it.description) : 'Bu ürün için henüz açıklama eklenmedi.'}</p>`}
+      ${isBundle(it) || isReady(it)? `${plainDesc(it)? `<p class="dt-desc">${escapeHtml(plainDesc(it))}</p>`:''}${isBundle(it)? chipList('Menüde', bundleNames(it)) : chipList('İçindekiler', readyChips(it))}`
+        : `<p class="dt-desc ${plainDesc(it)?'':'empty'}">${plainDesc(it)? escapeHtml(plainDesc(it)) : 'Bu ürün için henüz açıklama eklenmedi.'}</p>`}
       ${sold? `<div class="dt-note off">Bu ürün şu an tükendi. Kısa süre içinde tekrar stokta olacak.</div>`
             : isBundle(it)? (bundleMissing(it)? `<div class="dt-note off">${escapeHtml(bundleMissing(it))} şu an tükendi — bu menü geçici olarak alınamıyor.</div>`
                : `<div class="dt-note">🍱 ${bundleHasCustom(it)? 'Bir sonraki adımda menüdeki bowl / pilavın malzemelerini kendine göre ayarlayabilirsin.' : 'Tek dokunuşla menüyü sepete ekle.'}${bundleRegular(it) > it.price? ` Ayrı ayrı <s>${fmtPrice(bundleRegular(it))}</s> yerine <b>${fmtPrice(it.price)}</b>!` : ''}</div>`)
@@ -3939,7 +4108,7 @@ function openGeoHelp(){
 const CAMPAIGN_DEFAULT = {
   enabled: true,
   title: 'Sana Özel Kampanya',
-  text: "🎁 RiceMore'a Hoş Geldin! İlk Siparişine Özel Sürpriz İkramlar ve Günün Fırsatları Seni Bekliyor.",
+  text: "🎁 Emkey Eats'e Hoş Geldin! İlk Siparişine Özel Sürpriz İkramlar ve Günün Fırsatları Seni Bekliyor.",
   button: 'Fırsatları İncele'
 };
 function campaign(){ return Object.assign({}, CAMPAIGN_DEFAULT, state.settings.campaign || {}); }
@@ -3956,7 +4125,7 @@ function showCampaign(preview){
     <p class="cp-text">${escapeHtml(c.text)}</p>
     <div class="cp-rule" aria-hidden="true"><i></i></div>`;
   const foot = `<button type="button" class="btn btn-ghost" id="cp-ok">Tamam</button><button type="button" class="btn btn-primary" id="cp-go" style="min-width:180px;min-height:48px;">${escapeHtml(c.button || 'Fırsatları İncele')}</button>`;
-  openModal('RICEMORE', body, foot, 'campaign');
+  openModal(escapeHtml(brandName()), body, foot, 'campaign');
   document.getElementById('cp-ok').addEventListener('click', closeModal);
   document.getElementById('cp-go').addEventListener('click', ()=>{
     closeModal();
@@ -3994,8 +4163,8 @@ function notifyKitchen(order, test, backup){
   const c = ntfyCfg();
   if((!c.enabled && !test) || !c.topic || location.protocol==='file:' && !window.__allowFileNtfy) return Promise.resolve(false);
   const body = test
-    ? { topic:c.topic, title:'🔔 Test Bildirimi - RiceMore', message:'Bildirimler çalışıyor! Yeni siparişler bu şekilde gelecek.', priority:5, tags:['bell'], click:kitchenLink() }
-    : { topic:c.topic, title:'🔔 Yeni Sipariş Alındı! - RiceMore',
+    ? { topic:c.topic, title:'🔔 Test Bildirimi - Emkey Eats', message:'Bildirimler çalışıyor! Yeni siparişler bu şekilde gelecek.', priority:5, tags:['bell'], click:kitchenLink() }
+    : { topic:c.topic, title:'🔔 Yeni Sipariş Alındı! - Emkey Eats',
         message:`Müşteri: ${order.customerName || '—'} | Tutar: ${fmtMoney(order.total, state.settings.currency)}${order.payment? ' | Kapıda: ' + (PAY_LABEL[order.payment]||order.payment) : ''} - Detaylar için tıklayın.`,
         priority:5, tags:['bell'], click:kitchenLink() };
   if(test) return ntfySend(body).then(code=>{ window.__ntfyLast = code; return /^ok/.test(code); });
@@ -4656,7 +4825,7 @@ function startTracking(){
       if(navigator.vibrate) navigator.vibrate([120,60,120]);
       const label = {hazirlaniyor:'👨‍🍳 Siparişiniz hazırlanıyor', yolda:'🛵 Siparişiniz yolda! Kuryemiz yola çıktı.', tamamlandi:'✅ Siparişiniz hazır, afiyet olsun!', iptal:'Siparişiniz iptal edildi'}[trackStatus];
       if(label && !document.getElementById('track-root')) showToast(label, trackStatus==='iptal'?'':'success');
-      if(label && document.hidden) localNotify('RiceMore · Sipariş Takibi', label, 'track', location.origin + location.pathname);
+      if(label && document.hidden) localNotify('Emkey Eats · Sipariş Takibi', label, 'track', location.origin + location.pathname);
     }
     renderTrack(); updateDock();
   }, ()=>{});
@@ -5409,7 +5578,7 @@ function courierCard(o){
 }
 function renderCourier(root){
   root.dataset.view = 'courier';
-  document.title = 'RiceMore Kurye';
+  document.title = 'Emkey Eats Kurye';
   root.innerHTML = `<div class="cr-wrap">
     <header class="cr-head glass">
       <div class="cr-brand"><img src="${escapeHtml(state.settings.logoUrl||'logo.png')}" alt="" onerror="this.remove()"><div><h2>Kurye Paneli</h2><span class="live-dot ${fbRef?'':'off'}">${fbRef?'Canlı':'Bağlantı yok'}</span></div></div>
@@ -6266,7 +6435,7 @@ function renderAdminSettings(root){
   { const d = root.querySelector('#br-logo-del'); if(d) d.addEventListener('click', ()=>brandSave('logoUrl', null, 'Varsayılan logoya dönüldü')); }
   { const d = root.querySelector('#br-cover-del'); if(d) d.addEventListener('click', ()=>brandSave('coverUrl', null, 'Kapak otomatiğe döndü')); }
   root.querySelector('#save-settings').addEventListener('click',()=>{
-    s.businessName = root.querySelector('#s-name').value.trim() || 'RiceMore';
+    s.businessName = root.querySelector('#s-name').value.trim() || 'Emkey Eats';
     s.tagline = root.querySelector('#s-tagline').value.trim();
     s.hours = root.querySelector('#s-hours').value.trim();
     s.location = root.querySelector('#s-loc').value.trim();
