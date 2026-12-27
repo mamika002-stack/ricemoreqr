@@ -1982,9 +1982,9 @@ body.aydin{
 @media (max-width:374px){ .aydin .ys-media{width:98px;height:98px;} .aydin .ys-item{gap:12px;} }
 /* kendi bowlunu oluştur */
 .aydin .bw-hero{display:block;aspect-ratio:auto;width:calc(100% - 24px);min-height:146px;margin:4px 12px 6px;border:0;border-radius:18px;background:var(--yesil);box-shadow:none;}
-.aydin .bw-hero .bw-img{position:absolute;inset:auto;right:-34px;top:50%;width:186px;height:186px;margin-top:-93px;border:5px solid #2B7A33;border-radius:50%;overflow:hidden;background:#EDE6D8;box-sizing:border-box;} .aydin .bw-img img{position:absolute;inset:auto;left:-14%;top:-20%;width:128%;height:128%;object-fit:cover;}
-.aydin .bw-hero .bw-txt{position:relative;left:auto;right:auto;bottom:auto;display:block;padding:15px 150px 15px 16px;color:#FFFFFF;}
-.aydin .bw-txt b{display:block;font-family:var(--font-display);font-size:clamp(20px,5.9vw,25px);font-weight:400;line-height:1.1;letter-spacing:0;color:#FFFFFF;} .aydin .bw-txt small{display:block;margin-top:6px;font-size:13.5px;line-height:1.4;color:#E4EFDF;}
+.aydin .bw-hero .bw-img{position:absolute;inset:auto;right:-6px;top:50%;width:clamp(140px,44vw,190px);height:clamp(140px,44vw,190px);transform:translateY(-50%);border:5px solid #2B7A33;border-radius:50%;overflow:hidden;background:#EDE6D8;box-sizing:border-box;} .aydin .bw-img img{position:absolute;inset:auto;left:-12.5%;top:-.5%;width:122%;max-width:none;height:122%;object-fit:cover;}
+.aydin .bw-hero .bw-txt{position:relative;left:auto;right:auto;bottom:auto;display:block;padding:15px calc(clamp(140px,44vw,190px) - 10px) 15px 16px;color:#FFFFFF;}
+.aydin .bw-txt b{display:block;font-family:var(--font-display);font-size:clamp(20px,5.9vw,25px);font-weight:400;line-height:1.1;letter-spacing:0;color:#FFFFFF;} .aydin .bw-txt small{display:block;margin-top:6px;padding-right:8px;font-size:13.5px;line-height:1.4;color:#E4EFDF;}
 .aydin .bw-txt .bw-cta{position:static;display:inline-flex;align-items:center;gap:4px;height:40px;padding:0 9px 0 15px;border-radius:12px;background:var(--turuncu);color:#2A1500;font-size:15.5px;font-weight:800;} .bw-alt{display:flex;align-items:center;gap:12px;margin-top:11px;} .bw-alt .num{font-size:17px;font-weight:800;color:#FFFFFF;} .aydin .bw-cta svg{width:18px;height:18px;stroke-width:2.6;}
 /* menüler: kampanya bölümü */
 .aydin #menu-list .ys-sec.kamp{background:#FFEFD6;} .aydin .kamp .ys-item{background:none;} .aydin .kamp .ys-item + .ys-item::before{border-color:#F0D3A4;} .aydin .kamp .ys-tag{background:var(--turuncu);color:#2A1500;} .aydin .kamp .ys-ctl .cc-btn{box-shadow:0 0 0 3px #FFEFD6!important;}
@@ -3440,8 +3440,7 @@ function updateList(){
   const total = blocks.reduce((t,b)=>t+b.n, 0), multi = blocks.length > 1;
   const list = [].concat(...blocks.map(b=>b.own));
   const bItem = builderItem(), heroIt = bItem && list.includes(bItem) ? bItem : null;     // vitrin: kendi bowlunu oluştur
-  const R = state.items.filter(x=>isReady(x) && x.photoUrl).sort((x,y)=>readyNames(y).length - readyNames(x).length)[0];
-  const foto = heroIt && ((R || heroIt).photoUrl || '');
+  const foto = heroIt && (heroIt.photoUrl || '');
   const heroCard = heroIt ? `<button type="button" class="bw-hero" data-bowl="${escapeHtml(heroIt.id)}">
       <span class="bw-img">${foto? `<img src="${escapeHtml(foto)}" alt="" loading="lazy">` : ''}</span>
       <span class="bw-txt"><b>Kendi bowlunu oluştur</b><small>Tabanı, tavuğu, garnitürü ve sosu sen seç</small><span class="bw-alt"><span class="bw-cta">Başla${ICONS.arrow}</span><span class="num">${fmtPrice(heroIt.price)}</span></span></span>
