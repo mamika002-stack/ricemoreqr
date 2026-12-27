@@ -2198,9 +2198,10 @@ function showToast(msg, type){
 }
 
 /* ============================= STATE ============================= */
+const SLOGAN = 'Real food, big mood';
 function defaultData(){
   return {
-    settings:{ businessName:'Emkey Eats', tagline:'Pilavdan daha fazlası', hours:'', location:'', mapsUrl:'',
+    settings:{ businessName:'Emkey Eats', tagline:SLOGAN, hours:'', location:'', mapsUrl:'',
                whatsappNumber:'', currency:'₺', emergencyClosed:false },
     categories:[],
     items:[],
@@ -2351,7 +2352,7 @@ function loadCustomer(){ try{ return JSON.parse(localStorage.getItem('qrmenu_cus
 function saveCustomer(c){ try{ localStorage.setItem('qrmenu_customer_v1', JSON.stringify(c)); }catch(e){} }
 
 function brandName(){ const n = (state.settings.businessName||'').trim(); return (!n || n==='İşletmeniz') ? 'Emkey Eats' : n; }
-function brandTagline(){ return (state.settings.tagline||'').trim() || 'Pilavdan daha fazlası'; }
+function brandTagline(){ return (state.settings.tagline||'').trim() || SLOGAN; }
 function mapsLink(){
   const s = state.settings;
   if(/^https:\/\//i.test(s.mapsUrl||'')) return s.mapsUrl;
@@ -2413,6 +2414,7 @@ function initFirebase(){
         if(k==='settings'){
           if(!v && !loaded.settings) settingsMissing = true;
           state.settings = Object.assign(defaultData().settings, v||{});
+          if(state.settings.tagline==='Pilavdan daha fazlası') state.settings.tagline = SLOGAN;   // panelde kayıtlı eski slogan yenisiyle görünür; panelden yazılan başka bir slogan aynen kalır
         } else if(k==='options'){
           if(!v && !loaded.options) optionsMissing = true;
           if(v && !loaded.options && !v.base) baseMissing = true;
@@ -6513,7 +6515,7 @@ function renderAdminSettings(root){
     <div class="card">
       <h3>İşletme Bilgisi</h3>
       <div class="field"><label>İşletme Adı</label><input type="text" id="s-name" value="${escapeHtml(s.businessName)}"></div>
-      <div class="field"><label>Slogan</label><input type="text" id="s-tagline" value="${escapeHtml(s.tagline||'')}" placeholder="Pilavdan daha fazlası"></div>
+      <div class="field"><label>Slogan</label><input type="text" id="s-tagline" value="${escapeHtml(s.tagline||'')}" placeholder="${escapeHtml(SLOGAN)}"></div>
       <div class="field-row">
         <div class="field"><label>Çalışma Saatleri (örn. 11:00 - 22:00)</label><input type="text" id="s-hours" value="${escapeHtml(s.hours||'')}" placeholder="11:00 - 22:00"></div>
         <div class="field"><label>Para Birimi Simgesi</label><input type="text" id="s-cur" value="${escapeHtml(s.currency||'₺')}" maxlength="3"></div>
