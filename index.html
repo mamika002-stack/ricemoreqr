@@ -1944,7 +1944,9 @@ body.aydin{
 .aydin .ys-cover{height:calc(160px + var(--safe-t));background:#EBE2D8;}
 /* tente: kapağın üstünde büfe tentesi */
 .aydin .ys-cover::after{inset:0 0 auto 0;z-index:1;height:calc(19px + var(--safe-t));background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='19' viewBox='0 0 52 19'%3E%3Cpath d='M0 0h26v9a13 9.5 0 0 1-26 0z' fill='%230A5715'/%3E%3Cpath d='M26 0h26v9a13 9.5 0 0 1-26 0z' fill='%23FAF4ED'/%3E%3C/svg%3E") left bottom/52px 19px repeat-x,linear-gradient(#0A5715,#0A5715) top/100% var(--safe-t) no-repeat;} .aydin .ys-cover-img{object-position:50% 40%;}
-#hero .hero-qr{top:calc(28px + var(--safe-t))!important;border-radius:11px!important;box-shadow:0 2px 8px rgba(40,30,10,.18)!important;}
+/* QR düğmesi: beyaz kartta, yazı logosunun sağında */
+#hero .hero-qr{position:relative!important;top:auto!important;right:auto!important;flex:none;align-self:flex-start;width:48px!important;height:48px!important;margin:10px 0 0;padding:4px!important;border:1px solid var(--cizgi)!important;border-radius:12px!important;background:#FFFFFF!important;box-shadow:none!important;}
+@media (max-width:345px){ .aydin .ys-top{gap:8px;} }
 .aydin .ys-card{margin:-30px 12px 0;padding:12px 14px 0;border-radius:18px;box-shadow:0 1px 0 var(--cizgi),0 8px 22px -14px rgba(70,50,10,.4);}
 .ys-top{display:flex;align-items:center;gap:12px;}
 .aydin .ys-logo{position:static;flex:none;width:60px;height:60px;border:0;border-radius:14px;background:#FFFFFF;box-shadow:none;} .aydin .ys-logo img{width:100%;height:100%;max-height:none;padding:0;object-fit:contain;filter:none;animation:none;} .aydin .ys-logo span{color:var(--yesil);}
@@ -3157,8 +3159,7 @@ function updateHero(){
   const s = state.settings, st = openStatus(s.hours);
   if(!document.getElementById('hero-brand')){        // logo bir kez çizilir, titremez
     hero.innerHTML = `
-      <div class="ys-cover" id="ys-cover"><span class="ys-cover-ph">${ICONS.bowl}</span>
-        <button type="button" class="hero-qr" id="hero-qr" aria-label="Sitenin QR kodunu büyüt">${qrSvg('qr-mini')}</button></div>
+      <div class="ys-cover" id="ys-cover"><span class="ys-cover-ph">${ICONS.bowl}</span></div>
       <div class="ys-card">
         <div class="ys-top">
           <div class="ys-logo" aria-hidden="true"><img class="hero-logo" src="icon-192.png" alt="" draggable="false" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden>${ICONS.bowl}</span></div>
@@ -3167,6 +3168,7 @@ function updateHero(){
             <h1 class="sr-only" id="hero-title"></h1>
             <p class="brand-tag" id="hero-tag"></p>
           </div>
+          <button type="button" class="hero-qr" id="hero-qr" aria-label="Sitenin QR kodunu büyüt">${qrSvg('qr-mini')}</button>
         </div>
         <div class="hero-info" id="hero-info"></div>
       </div>`;
