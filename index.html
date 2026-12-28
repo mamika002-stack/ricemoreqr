@@ -4332,7 +4332,7 @@ function notifyKitchen(order, test, backup){
   const body = test
     ? { topic:c.topic, title:'🔔 Test Bildirimi - Emkey Eats', message:'Bildirimler çalışıyor! Yeni siparişler bu şekilde gelecek.', priority:5, tags:['bell'], click:kitchenLink() }
     : { topic:c.topic, title:'🔔 Yeni Sipariş Alındı! - Emkey Eats',
-        message:`Müşteri: ${order.customerName || '—'} | Tutar: ${fmtMoney(order.total, state.settings.currency)}${order.payment? ' | Kapıda: ' + (PAY_LABEL[order.payment]||order.payment) : ''} - Detaylar için tıklayın.`,
+        message:'Yeni sipariş var. Detaylar için panele dokunun.',   // GİZLİLİK: dış servise ad, tutar, ödeme, telefon, adres ve sipariş içeriği GÖNDERİLMEZ
         priority:5, tags:['bell'], click:kitchenLink() };
   if(test) return ntfySend(body).then(code=>{ window.__ntfyLast = code; return /^ok/.test(code); });
   let n = 0;
@@ -6632,7 +6632,7 @@ function renderAdminSettings(root){
         <span class="hint" style="margin:0;">Bu cihazın tarayıcı bildirimi:</span><span class="nt-status" id="nt-perm"></span>
         <button class="btn btn-sm btn-ghost" id="nt-perm-btn">İzin ver</button>
       </div>
-      <p class="hint">Kanal adını bilen herkes bildirimleri görebilir; başkasıyla paylaşmayın. Paylaşıldıysa "Yeni Kanal Oluştur" → Kaydet deyip ntfy'de yeni kanala abone olun. Bildirimde müşteri adı ve tutar ntfy.sh sunucusu üzerinden iletilir.</p>
+      <p class="hint">Kanal adını bilen herkes bildirimleri görebilir; başkasıyla paylaşmayın. Paylaşıldıysa "Yeni Kanal Oluştur" → Kaydet deyip ntfy'de yeni kanala abone olun. Bildirimde müşteri veya sipariş bilgisi yer almaz, yalnızca yeni sipariş geldiği yazar.</p>
     </div>
     <div class="card">
       <h3>Kampanya Pop-up</h3>
