@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <script>
 /* KURYE KISAYOLU: kurye adresinde (#kurye, ?kurye, /kurye) sayfa yalnızca kurye manifest'ini görür,
-   böylece "Ana Ekrana Ekle" kısayolu "Emkey Eats Kurye" adıyla ricemore.online/?kurye olarak açılır.
+   böylece "Ana Ekrana Ekle" kısayolu "Emkey Eats Kurye" adıyla emkeyeats.com/?kurye olarak açılır.
    Hiçbir kod #kurye / ?kurye kısmını adresten silmez. */
 (function(){
   try{   // Android: ana ekran kısayolu kurye adresi olmadan açıldıysa ve bu telefonda kurye giriş yapmışsa kurye moduna dön
@@ -5663,7 +5663,7 @@ const NEXT_STEP = {
   yolda:        { to:'tamamlandi',   text:'✅ Teslim Edildi',        cls:'done' }
 };
 /* ============================= KURYE PANELİ =============================
-   ricemore.online/#kurye (veya /kurye) → kurye şifresiyle giriş. Sekmeler: Yeni · Hazırlanıyor · Yolda.
+   emkeyeats.com/#kurye (veya ?kurye) → kurye şifresiyle giriş. Sekmeler: Yeni · Hazırlanıyor · Yolda.
    Arşiv yok: "Teslim Edildi" yapılan sipariş kuryenin ekranından düşer (mutfakta Tamamlandı'ya geçer). */
 const COURIER_DEFAULT_PASS = 'Kurye123';
 const COURIER_TABS = ORDER_TABS.filter(t=>t.id!=='arsiv');
@@ -6571,7 +6571,7 @@ function renderAdminSettings(root){
     </div>
     <div class="card">
       <h3>🔐 Hesaplar ve Şifreler</h3>
-      <p class="hint" style="margin-top:-4px;">Bu cihaz <b>${escapeHtml(authEmail()||'—')}</b> hesabıyla giriş yaptı. Kurye paneli: <b>${escapeHtml(location.host||'ricemore.online')}/#kurye</b></p>
+      <p class="hint" style="margin-top:-4px;">Bu cihaz <b>${escapeHtml(authEmail()||'—')}</b> hesabıyla giriş yaptı. Kurye paneli: <b>${escapeHtml(location.host||'www.emkeyeats.com')}/#kurye</b></p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn btn-sm" id="pw-admin">🔑 Yönetici şifresini değiştir</button>
         <button class="btn btn-sm btn-ghost" id="admin-logout">Bu cihazdan çıkış yap</button>
