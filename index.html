@@ -842,6 +842,7 @@
   .mo-line{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:14px;background:var(--bg-elev);border:1px solid var(--glass-border);}
   .mo-l-txt{min-width:0;display:flex;flex-direction:column;gap:2px;}
   .mo-l-txt small{font-size:12px;color:var(--text-dim);line-height:1.4;}
+  .mo-l-txt .mo-l-sec{font-size:13px;font-weight:800;color:var(--gold-2);}
   .mo-empty{padding:14px;border-radius:14px;border:1px dashed var(--glass-border);text-align:center;font-size:13px;color:var(--text-faint);}
   .stepper.sm{flex:none;}
   .mo-sumrow{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:10px;}
@@ -861,6 +862,17 @@
   .mo-n{align-self:flex-start;margin-top:2px;font-size:10.5px;font-weight:900;padding:2px 7px;border-radius:99px;background:var(--gold);color:var(--gold-ink);}
   .mo-i-act{flex:none;display:flex;gap:6px;align-items:center;}
   .mo-sold{font-size:12px;font-weight:800;color:var(--danger);}
+  .mo-item.mo-v{flex-wrap:wrap;}
+  .mo-item.mo-v .mo-i-txt{flex:1 1 0;}
+  .mo-vars{flex:1 1 100%;display:flex;flex-direction:column;gap:6px;}
+  .mo-vrow{display:flex;align-items:stretch;gap:6px;}
+  .mo-vh{flex:0 0 62px;align-self:center;font-size:13px;font-weight:800;color:var(--text);}
+  .mo-vrow.off .mo-vh{color:var(--text-faint);}
+  .mo-vb{position:relative;flex:1 1 0;min-width:0;min-height:44px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0 6px;padding:5px 8px;border-radius:12px;border:1px solid var(--gold);background:var(--gold-soft);color:var(--text);font-family:inherit;font-size:13.5px;font-weight:800;line-height:1.25;cursor:pointer;touch-action:manipulation;}
+  .mo-vb:active{transform:scale(.98);}
+  .mo-vb .num{font-weight:700;color:var(--gold-2);}
+  .mo-vb .mo-n{position:absolute;top:-7px;right:-3px;margin:0;}
+  .mo-voff{flex:1 1 0;min-height:36px;display:flex;align-items:center;justify-content:center;border-radius:12px;border:1px dashed var(--glass-border);font-size:12px;font-weight:800;color:var(--danger);}
   /* kasa raporu */
   .ks-head{padding-bottom:14px;}
   .ks-nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
@@ -4113,14 +4125,16 @@ function renderBowlPanel(){
     </div>`}`;
   if(bowlSel.scrollTo){ const t = bowlSel.scrollTo; bowlSel.scrollTo = '';
     setTimeout(()=>{ const el = document.querySelector('#bowl-root [data-step="' + t + '"]'); if(el) el.scrollIntoView({ behavior:'smooth', block:'start' }); }, 380); }
+  const zx = bowlSel.bundle ? 0 : sizeExtra(it, bowlSel.size);   // büyük boy farkı
   const sumWrap = document.getElementById('bowl-sum-wrap');
   if(sumWrap) sumWrap.innerHTML = `
     <div class="bowl-sum" id="bowl-sum">
       <div class="bs-row"><span>${escapeHtml(it.name)}</span><span class="num">${fmtPrice(it.price)}</span></div>
+      ${zx? `<div class="bs-row x"><span>Büyük boy</span><span class="num">+${fmtPrice(zx)}</span></div>`:''}
       ${x.extraGarnish? `<div class="bs-row x"><span>Ekstra garnitür (${x.paidG} × ${fmtPrice(pG)})</span><span class="num">+${fmtPrice(x.extraGarnish)}</span></div>`:''}
       ${x.extraMeze? `<div class="bs-row x"><span>Ekstra meze (${x.paidM} × ${fmtPrice(pM)})</span><span class="num">+${fmtPrice(x.extraMeze)}</span></div>`:''}
       ${x.extraSauce? `<div class="bs-row x"><span>Ekstra sos (${x.paidS} × ${fmtPrice(pS)})</span><span class="num">+${fmtPrice(x.extraSauce)}</span></div>`:''}
-      <div class="bs-row t"><span>1 adet</span><span class="num">${fmtPrice(it.price + x.extra)}</span></div>
+      <div class="bs-row t"><span>1 adet</span><span class="num">${fmtPrice(it.price + x.extra + zx)}</span></div>
     </div>`;
   renderBowlFoot();
 }
@@ -4137,13 +4151,13 @@ function riceSubHtmlPanel(){
   </div></div>`;
 }
 /* Hazır bowl'u seçili malzemeleriyle direkt sepete ekler (kapalıyken de: ön sipariş) */
-function addReadyBowl(itemId, qty, size){
+function addReadyBowl(itemId, qty, size, riceId){
   const it = state.items.find(x=>x.id===itemId);
   if(!isOrderable(it) || !isReady(it)){ showToast('Bu ürün şu an tükendi'); return false; }
   const miss = readyMissing(it);
   if(miss){ showToast(miss + ' şu an tükendi — "Değiştir" ile başka malzeme seçebilirsin'); return false; }
   const p = readyPreset(it);
-  const r = buildBowlOptions(it, { mode:'bowl', baseId:p.baseId, chickenId:p.chickenId, garnish:p.garnish, meze:p.meze, sauce:p.sauce });
+  const r = buildBowlOptions(it, { mode:'bowl', baseId:p.baseId, riceId, chickenId:p.chickenId, garnish:p.garnish, meze:p.meze, sauce:p.sauce });
   if(r.error){ showToast(r.error); return false; }
   pushBowlLine(it, r, Math.max(1, qty||1), size);
   showToast((qty>1? qty+' × ' : '') + it.name + ' sepete eklendi', 'success');
@@ -5933,19 +5947,53 @@ function manualItemGroups(){
   push('Diğer', state.items.filter(it=>!isDaily(it)));
   return groups;
 }
+/* Boyu (Orta / Büyük) ve pilav türü (Basmati / Baldo) olan ürünler: her seçenek ayrı düğme, tek dokunuşla eklenir */
+function manualRice(it){            // bu üründe pilav türü sorulur mu? (sade pilav ya da tabanı pilav olan hazır bowl)
+  if(!riceTypes().length || isBundle(it)) return false;
+  return isReady(it) ? isRiceBase(optById('base', readyPreset(it).baseId)) : !hasBuilder(it) && asksRice(it);
+}
+function manualHasVars(it){ return !isBundle(it) && (isReady(it) ? !readyMissing(it) : !hasBuilder(it)) && (hasSize(it) || manualRice(it)); }
+function manualVarQty(it, size, riceId){
+  return Object.entries(manual.cart).reduce((t,[k,c])=> t + (lineItemId(k,c)===it.id && (c.size==='Büyük')===(size==='Büyük') && ((c.riceId || (c.options && c.options.riceId) || '')===riceId) ? c.qty : 0), 0);
+}
+function manualVarsHtml(it){
+  const id = escapeHtml(it.id), sizes = hasSize(it) ? ['Orta','Büyük'] : [''], base = itemShowPrice(it);
+  const btn = (size, r)=>{ const n = manualVarQty(it, size, r ? r.id : ''), pr = fmtPrice(base + sizeExtra(it, size));
+    return `<button type="button" class="mo-vb" data-m-var="${id}" data-size="${size}" data-rice="${r? escapeHtml(r.id) : ''}" aria-label="${escapeHtml([it.name, size, r && r.name].filter(Boolean).join(' '))} ekle, ${pr}"><span>${size || escapeHtml(r.name)}</span><span class="num">${pr}</span>${n? `<span class="mo-n">${n}</span>`:''}</button>`; };
+  if(!manualRice(it)) return `<div class="mo-vars"><div class="mo-vrow">${sizes.map(z=>btn(z, null)).join('')}</div></div>`;
+  const off = r => r.available===false;
+  if(sizes.length===1) return `<div class="mo-vars"><div class="mo-vrow">${riceTypes().map(r=> off(r) ? `<span class="mo-voff">${escapeHtml(r.name)} · Tükendi</span>` : btn('', r)).join('')}</div></div>`;
+  return `<div class="mo-vars">${riceTypes().map(r=>`<div class="mo-vrow ${off(r)?'off':''}"><span class="mo-vh">${escapeHtml(r.name)}</span>${off(r) ? '<span class="mo-voff">Tükendi</span>' : sizes.map(z=>btn(z, r)).join('')}</div>`).join('')}</div>`;
+}
+function manualAddVar(it, size, riceId){
+  if(!isOrderable(it)){ showToast('Bu ürün şu an tükendi'); renderManualItems(); return; }
+  size = hasSize(it) ? (size==='Büyük' ? 'Büyük' : 'Orta') : '';
+  let rice = null;
+  if(manualRice(it)){                 // ekran açıkken tükenen tür başka türe çevrilmez, eklenmez
+    rice = optById('riceType', riceId);
+    if(!rice || rice.available===false){ showToast((rice ? rice.name : 'Bu pilav türü') + ' şu an tükendi'); renderManualItems(); return; }
+  }
+  if(isReady(it)){ withManualCart(()=>addReadyBowl(it.id, 1, size, rice ? rice.id : '')); renderManualLines(); return; }
+  const key = it.id + (size==='Büyük' ? '|z:B' : '') + (rice ? '|r:' + rice.id : ''), mc = manual.cart;   // müşteri sepetiyle aynı satır biçimi
+  if(!mc[key]) mc[key] = { ...(key!==it.id? { itemId: it.id } : {}), qty:0, price: it.price + sizeExtra(it, size), name: it.name, ...(size? { size } : {}), ...(rice? { riceId: rice.id, rice: rice.name } : {}) };
+  mc[key].qty += 1; renderManualLines();
+  showToast(it.name + ' (' + [size, rice && rice.name].filter(Boolean).join(', ') + ') eklendi', 'success');
+}
 function manualItemRow(it){
   const id = escapeHtml(it.id), sold = it.available===false, n = Object.entries(manual.cart).reduce((t,[k,c])=>t + (lineItemId(k,c)===it.id ? c.qty : 0), 0);
+  const vars = !sold && manualHasVars(it);
   let act;
   if(sold) act = `<span class="mo-sold">Tükendi</span>`;
+  else if(vars) act = isReady(it) ? `<button type="button" class="icon-btn" data-m-edit="${id}" title="Malzemeleri değiştir">${ICONS.edit}</button>` : '';
   else if(isReady(it)) act = readyMissing(it)
       ? `<button type="button" class="btn btn-sm" data-m-edit="${id}">Değiştir ›</button>`
       : `<button type="button" class="icon-btn" data-m-edit="${id}" title="Malzemeleri değiştir">${ICONS.edit}</button><button type="button" class="btn btn-sm btn-primary" data-m-ready="${id}">${ICONS.plus} Ekle</button>`;
   else if(isBundle(it)) act = bundleMissing(it) ? `<span class="mo-sold">Tükendi</span>` : `<button type="button" class="btn btn-sm btn-primary" data-m-add="${id}">${bundleHasCustom(it)? 'Seç ›' : ICONS.plus+' Ekle'}</button>`;
   else if(hasBuilder(it)) act = `<button type="button" class="btn btn-sm btn-primary" data-m-build="${id}">Seç ›</button>`;
   else act = `<button type="button" class="btn btn-sm btn-primary" data-m-add="${id}">${ICONS.plus} Ekle</button>`;
-  return `<div class="mo-item ${sold?'mo-off':''}"><div class="mo-i-txt"><b>${escapeHtml(it.name)}</b>${n? `<span class="mo-n">${n} sepette</span>`:''}
-      <small>${fmtPrice(itemShowPrice(it))}${isBowl(it)&&!isReady(it)? ' · Bowl seçimi' : isPilav(it)? ' · tavuk + sos' : isReady(it)? ' · ' + escapeHtml(readyNames(it).join(', ')) : isBundle(it)? ' · 🍱 ' + escapeHtml(bundleNames(it).join(' + ')) : ''}</small></div>
-    <div class="mo-i-act">${act}</div></div>`;
+  return `<div class="mo-item ${sold?'mo-off':vars?'mo-v':''}"><div class="mo-i-txt"><b>${escapeHtml(it.name)}</b>${n? `<span class="mo-n">${n} sepette</span>`:''}
+      ${vars ? (isReady(it)? `<small>${escapeHtml(readyNames(it).join(', '))}</small>` : '') : `<small>${fmtPrice(itemShowPrice(it))}${!sold && hasSize(it)? ' · Büyük ' + fmtPrice(itemShowPrice(it) + sizeExtra(it, 'Büyük')) : ''}${isBowl(it)&&!isReady(it)? ' · Bowl seçimi' : isPilav(it)? ' · tavuk + sos' : isReady(it)? ' · ' + escapeHtml(readyNames(it).join(', ')) : isBundle(it)? ' · 🍱 ' + escapeHtml(bundleNames(it).join(' + ')) : ''}</small>`}</div>
+    ${act? `<div class="mo-i-act">${act}</div>` : ''}${vars? manualVarsHtml(it) : ''}</div>`;
 }
 function renderManualItems(){
   const box = document.getElementById('mo-items'); if(!box) return;
@@ -5961,7 +6009,7 @@ function renderManualLines(){
   const lines = Object.entries(manual.cart);
   box.innerHTML = lines.length ? lines.map(([k,c])=>`
     <div class="mo-line">
-      <div class="mo-l-txt"><b>${escapeHtml(c.name)}</b>${c.options && c.options.customName? ` <span class="adm-boxname" style="font-size:11px;">📦 ${escapeHtml(boxNameUpper(c.options.customName))}</span>`:''}
+      <div class="mo-l-txt"><b>${escapeHtml(c.name)}</b>${c.size || c.rice? `<span class="mo-l-sec">${escapeHtml([c.size, c.rice].filter(Boolean).join(' · '))}</span>`:''}${c.options && c.options.customName? ` <span class="adm-boxname" style="font-size:11px;">📦 ${escapeHtml(boxNameUpper(c.options.customName))}</span>`:''}
         ${c.options? `<small>${escapeHtml(optsText(c.options))}</small>`:''}${c.bundle? bundleLineText(c).map(pp=>`<small>↳ <b>${escapeHtml(pp.name)}</b>${pp.opts? ' · '+escapeHtml(pp.opts):''}${pp.box? ' · 📦 '+escapeHtml(pp.box):''}</small>`).join('') : ''}<small class="num">${fmtPrice(c.price)} × ${c.qty} = <b>${fmtPrice(c.price*c.qty)}</b></small></div>
       <div class="stepper sm"><button type="button" data-ml-dec="${escapeHtml(k)}" aria-label="Azalt">${ICONS.minus}</button><span class="q">${c.qty}</span><button type="button" data-ml-inc="${escapeHtml(k)}" aria-label="Arttır">${ICONS.plus}</button></div>
     </div>`).join('') : `<div class="mo-empty">Henüz ürün eklenmedi — aşağıdan ürün seçin.</div>`;
@@ -6008,8 +6056,9 @@ function renderManualModal(){
   dlg.querySelectorAll('input[name="mo-pay"]').forEach(i=>i.addEventListener('change', ()=>{ manual.form.pay = i.value; document.getElementById('mo-pay-f').classList.remove('invalid'); }));
   document.getElementById('mo-q').addEventListener('input', e=>{ manual.q = e.target.value; renderManualItems(); });
   document.getElementById('mo-items').addEventListener('click', e=>{
-    const b = e.target.closest('[data-m-add],[data-m-ready],[data-m-edit],[data-m-build]'); if(!b) return;
-    const it = state.items.find(x=>x.id===(b.dataset.mAdd||b.dataset.mReady||b.dataset.mEdit||b.dataset.mBuild)); if(!it) return;
+    const b = e.target.closest('[data-m-add],[data-m-ready],[data-m-edit],[data-m-build],[data-m-var]'); if(!b) return;
+    const it = state.items.find(x=>x.id===(b.dataset.mVar||b.dataset.mAdd||b.dataset.mReady||b.dataset.mEdit||b.dataset.mBuild)); if(!it) return;
+    if(b.dataset.mVar) return manualAddVar(it, b.dataset.size, b.dataset.rice);
     if(b.dataset.mAdd && isBundle(it)){             // menü: (varsa) bowl / pilav özelleştirme adımlarından sonra manuel sepete
       manual.saved = cart; cart = manual.cart; manual.building = true;
       openBundle(it.id, 1, ()=>{ if(!manual) return; manual.cart = cart; cart = manual.saved; manual.saved = null; manual.building = false; renderManualModal(); });
