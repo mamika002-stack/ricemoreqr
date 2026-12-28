@@ -2000,7 +2000,7 @@ body.aydin::after{content:'';position:fixed;z-index:26;top:0;left:0;right:0;heig
 .pt-blok{margin:10px 12px 8px;border:1px solid var(--cizgi);border-radius:16px;overflow:hidden;} .pt-bas{display:flex;align-items:center;gap:11px;padding:11px 14px;background:var(--krem);border-bottom:1px solid var(--cizgi);}
 .pt-bas > div{flex:1;min-width:0;} .pt-bas b{display:block;font-size:15.5px;font-weight:800;} .pt-bas small{display:block;font-size:12.5px;line-height:1.35;color:var(--soluk);} .pt-bas a{flex:none;padding:10px 0;color:var(--yesil);font-size:13px;font-weight:700;} .aydin .pt-bas .pt-logo{flex:none;width:42px;height:42px;border-radius:11px;}
 .pt-blok .ys-item{padding-left:14px;padding-right:18px;}
-.aydin .c-foot{margin:0;padding:20px 16px 0;font-size:13px;line-height:1.6;color:var(--soluk);text-align:center;} .aydin .c-foot b{font-family:var(--font-display);font-weight:400;font-size:16px;color:var(--yesil);}
+.aydin .c-foot{margin:0;padding:20px 16px 0;font-size:13px;line-height:1.6;color:var(--soluk);text-align:center;} .aydin .c-foot b{font-family:var(--font-display);font-weight:400;font-size:16px;color:var(--yesil);} .aydin .c-foot small{display:block;margin-top:2px;font-size:12px;}
 .aydin .empty .big{font-family:var(--font-display);font-size:24px;font-weight:400;color:var(--yesil);}
 /* alt çubuk */
 .aydin .dock{grid-template-columns:72px minmax(0,1fr) 72px!important;border-color:var(--cizgi)!important;background:#FFFFFF!important;box-shadow:0 8px 26px -8px rgba(60,40,10,.38)!important;}
@@ -2018,7 +2018,6 @@ body.aydin::after{content:'';position:fixed;z-index:26;top:0;left:0;right:0;heig
 .aydin .dialog .stepper{background:#EBF7ED!important;border:0!important;} .aydin .dialog .stepper button{color:var(--yesil)!important;} .aydin .dialog .stepper .q{color:var(--murekkep)!important;font-weight:800;}
 /* ürün sayfası */
 .aydin .dialog.detail .dt-media{aspect-ratio:auto;height:clamp(230px,42vh,380px);background:#F2E9DF!important;} .aydin .dialog.detail .dt-media::after{display:none!important;} .aydin .dialog.detail .dt-media img{width:100%;height:100%;object-fit:cover;object-position:50% 60%;}
-.dialog.detail .dt-cap{position:absolute;z-index:2;right:10px;bottom:10px;padding:3px 9px;border-radius:8px;background:rgba(255,255,255,.92);color:var(--murekkep);font-size:12.5px;}
 .aydin .dialog.detail .dt-body{margin:0!important;padding:16px 16px 16px!important;}
 .aydin .dialog .dt-name{margin:0!important;font-family:var(--font-display)!important;font-size:28px!important;font-weight:400!important;line-height:1.1;letter-spacing:0;color:var(--yesil)!important;}
 .aydin .dialog .dt-price,.aydin .dialog.bowlx .bowl-hero .price{font-size:20px!important;font-weight:800!important;color:var(--murekkep)!important;}
@@ -2306,7 +2305,7 @@ function readyNames(it){
   const p = readyPreset(it), n = (g,id)=>{ const o = optById(g,id); return o ? o.name : ''; };
   return [n('base',p.baseId), n('chicken',p.chickenId), ...p.garnish.map(id=>n('garnish',id)), ...p.meze.map(id=>n('meze',id)), ...p.sauce.map(id=>n('sauce',id))].filter(Boolean);
 }
-function readyDescText(it){ const c = readyNames(it).join(', '); return c + (it.description ? (c? '. ' : '') + it.description : ''); }
+function readyDescText(it){ const c = readyNames(it).join(', '); const t = plainDesc(it); return c + (t ? (c? '. ' : '') + t : ''); }
 function readyMissing(it){          // tükenen / silinen malzeme varsa adını döndürür
   const p = readyPreset(it), bad = [];
   const chk = (g,id,label)=>{ const o = optById(g,id); if(!o) bad.push(label); else if(o.available===false) bad.push(o.name); };
@@ -2992,7 +2991,7 @@ function renderCustomerMenu(root){
         </div>
         <section class="daily" id="daily" aria-label="Menüler" hidden></section>
         <main id="menu-list"></main>
-        <footer class="c-foot"><b>${escapeHtml(brandName())}</b> · ${escapeHtml(brandTagline())}<br>Ürün görselleri temsilidir.</footer>
+        <footer class="c-foot"><b>${escapeHtml(brandName())}</b> · ${escapeHtml(brandTagline())}<small>Görseller temsilidir.</small></footer>
       </div>
       <nav class="dock glass" id="dock" aria-label="Alt menü"></nav>`;
     const input = root.querySelector('#search-input');
@@ -3146,9 +3145,8 @@ const LOGO_YAZI = '<svg class="brand-yazi" viewBox="-1.5 -82 331 165" width="136
 /* Vitrin: "Kendi bowlunu oluştur" ürünü (hazır ya da et olmayan, satıştaki ilk bowl) */
 function builderItem(){ const ok = it=>isBowl(it) && !isReady(it) && !isEt(it) && isOrderable(it);
   for(const c of shownCats()){ const it = state.items.find(x=>x.categoryId===c.id && ok(x)); if(it) return it; } return null; }
-/* Kartlarda kısa yazı görünür; malzemeler ve görsel notu ürün sayfasında */
-const PHOTO_NOTE = /\s*görsel temsilidir\.?/gi;
-function hasPhotoNote(it){ return /görsel temsilidir/i.test(it.description||''); }
+/* Kartlarda kısa yazı görünür, malzemeler ürün sayfasında. Açıklamadaki "Görsel temsilidir" notu müşteriye gösterilmez */
+const PHOTO_NOTE = /\s*(?:ürün\s+)?görsel(?:i|ler|leri)?\s+temsil[iİ]d[iİ]r\.?/gi;
 function plainDesc(it){ return String(it.description||'').replace(PHOTO_NOTE, '').trim(); }
 function cardText(it){ return isBundle(it) ? bundleNames(it).join(' + ') : plainDesc(it) || (isReady(it) ? readyNames(it).join(', ') : ''); }
 function readyChips(it){ const p = readyPreset(it), ch = optById('chicken', p.chickenId);
@@ -3305,7 +3303,7 @@ function itemCard(it, i){
     </div>
     <div class="item-body">
       <h3 class="item-name">${escapeHtml(it.name)}</h3>
-      ${isReady(it)? `<p class="item-desc ready-desc">${escapeHtml(readyDescText(it))}</p>` : it.description? `<p class="item-desc">${escapeHtml(it.description)}</p>`:''}
+      ${isReady(it)? `<p class="item-desc ready-desc">${escapeHtml(readyDescText(it))}</p>` : plainDesc(it)? `<p class="item-desc">${escapeHtml(plainDesc(it))}</p>`:''}
       ${isReady(it) && it.available!==false? `<button type="button" class="bowl-tag ready-edit" data-ready-edit="${escapeHtml(it.id)}">✎ İstersen değiştirebilirsin ›</button>` : isBowl(it) && it.available!==false? `<span class="bowl-tag">✦ ${isEt(it)? 'Etini' : 'Tavuğunu'} & garnitürünü sen seç</span>`:''}
       ${isPilav(it) && it.available!==false? `<span class="bowl-tag">✦ Tavuğunu & sosunu seç</span>`:''}
       <div class="item-foot">
@@ -3347,7 +3345,7 @@ function ctlCompact(it){
 }
 function ccCard(it, i){
   const id = escapeHtml(it.id), sold = it.available===false, camp = isDaily(it), ready = isReady(it);
-  const desc = isBundle(it) ? bundleNames(it).join(' + ') : ready ? readyDescText(it) : (it.description||'');
+  const desc = isBundle(it) ? bundleNames(it).join(' + ') : ready ? readyDescText(it) : plainDesc(it);
   const old = isBundle(it) && bundleRegular(it) > it.price ? bundleRegular(it) : 0;
   const editable = (isBundle(it) && bundleHasCustom(it)) || ready;
   return `<article class="cc-card ${camp?'camp':''} ${sold?'soldout':''}" style="--i:${i}" data-detail="${id}" tabindex="0" aria-label="${escapeHtml(it.name)} detayını aç">
@@ -3547,7 +3545,6 @@ function renderDetail(){
   root.innerHTML = `
     <div class="dt-media">
       ${it.photoUrl? `<img src="${escapeHtml(it.photoUrl)}" alt="${escapeHtml(it.name)}">` : `<div class="ph">${ICONS.bowl}</div>`}
-      ${it.photoUrl && hasPhotoNote(it)? '<span class="dt-cap">Görsel temsilidir</span>':''}
     </div>
     <div class="dt-body">
       ${isBundle(it) || BADGE_LABEL[it.badge]? `<span class="ys-tag">${isBundle(it)? 'Kampanya' : BADGE_LABEL[it.badge]}</span>` : ''}
@@ -4067,7 +4064,7 @@ function renderBowlPanel(){
       <small>Menüde: ${escapeHtml(bundleNames(bIt).join(' + '))}</small></div></div>`:''}
     <div class="bowl-hero">
       ${it.photoUrl? `<img src="${escapeHtml(it.photoUrl)}" alt="">` : `<div class="ph">${ICONS.bowl}</div>`}
-      <div><h2 class="dt-name bw-name">${escapeHtml(it.name)}</h2>${isReady(it)? `<p>${escapeHtml(readyDescText(it))}. <b style="color:var(--gold-2);">İstersen değiştirebilirsin</b> — aşağıdan istediğin malzemeyi ekle veya çıkar.</p>` : it.description? `<p>${escapeHtml(it.description)}</p>`: pilav ? '<p>Tavuk çeşidini ve sosunu seç, gerisini biz hallederiz.</p>' : et ? '<p>Tabanını, etini ve garnitürlerini seç. Meze ve sos isteğe bağlı.</p>' : '<p>Tabanını, tavuğunu ve garnitürlerini seç. Meze ve sos isteğe bağlı.</p>'}<span class="price">${fmtPrice(it.price)}</span></div>
+      <div><h2 class="dt-name bw-name">${escapeHtml(it.name)}</h2>${isReady(it)? `<p>${escapeHtml(readyDescText(it))}. <b style="color:var(--gold-2);">İstersen değiştirebilirsin</b> — aşağıdan istediğin malzemeyi ekle veya çıkar.</p>` : plainDesc(it)? `<p>${escapeHtml(plainDesc(it))}</p>`: pilav ? '<p>Tavuk çeşidini ve sosunu seç, gerisini biz hallederiz.</p>' : et ? '<p>Tabanını, etini ve garnitürlerini seç. Meze ve sos isteğe bağlı.</p>' : '<p>Tabanını, tavuğunu ve garnitürlerini seç. Meze ve sos isteğe bağlı.</p>'}<span class="price">${fmtPrice(it.price)}</span></div>
     </div>
     ${hasSize(it) && !bowlSel.bundle? sizeGroupHtml(it, bowlSel.size, 'bowl-size') : ''}
     ${pr? riceGroupHtml(bowlSel.riceId, 'bowl-rice', 1) : ''}
