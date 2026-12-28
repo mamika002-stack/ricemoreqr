@@ -2056,6 +2056,12 @@ body.aydin::after{content:'';position:fixed;z-index:26;top:0;left:0;right:0;heig
 .aydin .kvkk-field{margin:0!important;padding:14px;border-radius:16px;background:#FFFFFF;} .aydin .kvkk-chk{font-size:13px!important;color:var(--soluk)!important;} .aydin .kvkk-chk em{color:var(--murekkep);} .aydin .kvkk-box{flex-basis:24px;height:24px;border-color:#8C7F6F;}
 .aydin .iban-box{background:var(--krem)!important;border:1px solid var(--cizgi)!important;} .aydin .notice.soft{background:#FAEEED!important;border:0!important;color:var(--danger)!important;font-weight:700;}
 .aydin .send-wrap #cart-send{min-height:56px;}
+.pay-son{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;color:var(--soluk);} .pay-son[hidden]{display:none;} .pay-son b{color:var(--murekkep);font-weight:800;}
+.pay-son button{min-height:44px;padding:0 4px;border:0;background:none;color:var(--yesil);font:inherit;font-size:14px;font-weight:800;text-decoration:underline;text-underline-offset:3px;cursor:pointer;} .aydin .pay-son button{margin:-8px 0;}
+.track-pay{margin:0 0 14px;text-align:left;} .track-pay .iban-box{margin-top:0;}
+.tp-tut{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:14.5px;font-weight:700;color:var(--murekkep);} .tp-tut b{font-size:20px;font-weight:800;color:var(--yesil);}
+.tp-satir{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding:10px 12px 10px 14px;border:1px solid var(--cizgi);border-radius:14px;font-size:14px;color:var(--soluk);} .tp-satir b{color:var(--murekkep);font-weight:800;}
+.tp-ac{flex:none;white-space:nowrap;min-height:44px;} .track-pay .tp-satir + .iban-box{margin-top:8px;} .tp-not{margin:0;font-size:13px;line-height:1.45;color:var(--soluk);}
 .aydin .qo-card{border-color:var(--cizgi)!important;background:#FFFFFF!important;}
 @media (min-width:600px){ .aydin #menu-list .ys-sec{border-radius:18px;margin:12px 12px 0;} }
 </style>
@@ -4524,7 +4530,7 @@ function openCartModal(){
         <span><button type="button" class="kvkk-link" id="kvkk-open">KVKK Aydınlatma Metni</button>'ni okudum. Ad, telefon ve adres bilgilerimin siparişimin hazırlanıp teslim edilmesi için işlenmesini onaylıyorum. <em>(Zorunlu)</em></span></label>
       <div class="kvkk-text" id="kvkk-text" hidden>${kvkkTextHtml()}</div>
     </div>`;
-  const foot = `<div class="send-wrap"><div id="cart-closed" role="alert"></div><button type="button" class="btn btn-primary btn-block btn-lg" id="cart-send"><span>Siparişi onayla</span><span class="btn-sub num" id="cart-send-total"></span></button></div>`;
+  const foot = `<div class="send-wrap"><div id="cart-closed" role="alert"></div><div class="pay-son" id="pay-son" hidden><span>Ödeme: <b></b></span><button type="button" id="pay-son-btn">Değiştir</button></div><button type="button" class="btn btn-primary btn-block btn-lg" id="cart-send"><span>Siparişi onayla</span><span class="btn-sub num" id="cart-send-total"></span></button></div>`;
   openModal('Sepet', body, foot);
   renderCouponBox();
   if(appliedCoupon) watchCoupon(appliedCoupon.code);
@@ -4540,7 +4546,10 @@ function openCartModal(){
   document.querySelectorAll('input[name="cart-pay"]').forEach(i=>i.addEventListener('change', ()=>{
     document.getElementById('pay-field').classList.remove('invalid'); if(i.checked) cartDraft.pay = i.value;
     const sl = document.getElementById('iban-slot'); if(sl) sl.innerHTML = i.value==='iban' && i.checked ? ibanBoxHtml() : '';
+    showPaySon();
   }));
+  showPaySon();
+  document.getElementById('pay-son-btn').addEventListener('click', ()=>document.getElementById('pay-field').scrollIntoView({block:'center', behavior:'smooth'}));
   document.querySelectorAll('[data-more]').forEach(b=>b.addEventListener('click', ()=>{
     const body = document.getElementById('more-' + b.dataset.more); if(!body) return;
     body.hidden = false; b.hidden = true;
@@ -4637,6 +4646,12 @@ function orderItemsFrom(cartObj){
       }
       return li;
   });
+}
+/* Seçili ödeme (önceki siparişten hazır gelse de) onay düğmesinin üstünde görünür, gözden kaçmaz */
+function showPaySon(){
+  const el = document.getElementById('pay-son'); if(!el) return;
+  const i = document.querySelector('input[name="cart-pay"]:checked');
+  el.hidden = !i; if(i) el.querySelector('b').textContent = i.value==='iban' ? 'IBAN / Havale' : 'Kapıda nakit';
 }
 async function sendOrder(){
   const lines = Object.entries(cart);
@@ -4999,6 +5014,7 @@ function openTracking(){
   root.addEventListener('click', e=>{
     const t = e.target.closest('[data-track]'); if(!t) return;
     if(t.dataset.track==='rate'){ openRateSheet(0); return; }
+    if(t.dataset.track==='iban'){ const a = getActiveOrder(); trackIbanOpen = a && trackIbanOpen!==a.id ? a.id : ''; renderTrack(); return; }
     if(t.dataset.track==='new'){ stopTracking(); closeModal(); window.scrollTo({top:0, behavior:'smooth'}); }
     else closeModal();
   });
@@ -5023,13 +5039,13 @@ function renderTrack(){
         ${STEP_LABELS.map((t,i)=>{ const done = i<m.step || m.step===LAST_STEP; const active = i===m.step && m.step!==LAST_STEP;
           return `<li class="${done?'done':''} ${active?'active':''}"><span class="st-dot">${done? ICONS.check : i+1}</span><span>${t}</span></li>`; }).join('')}
       </ol>` : '<div style="height:18px"></div>'}
+      ${trackPayHtml(a, key)}
       <div class="track-card">
         ${toList(a.items).map(li=>`<div class="tc-row"><span>${li.qty}× ${escapeHtml(li.name)}</span><span class="num">${fmtPrice(li.price*li.qty)}</span></div>${li.options? `<div class="tc-opts">${escapeHtml(optsLine(li.options))}</div>`:''}${li.bundle? `<div class="tc-opts">${toList(li.bundle).map(pp=>'↳ '+escapeHtml(pp.name)+(pp.options? ' · '+escapeHtml(optsText(pp.options)) : '')+(pp.customName? ' · 👤 '+escapeHtml(pp.customName) : '')).join('<br>')}</div>`:''}${li.customName? `<div class="tc-boxname">👤 İsim: ${escapeHtml(li.customName)}</div>`:''}`).join('')}
         ${a.discount? `<div class="tc-row"><span>Ara toplam</span><span class="num">${fmtPrice(a.subtotal)}</span></div>
         <div class="tc-row disc"><span>İndirim (${escapeHtml(a.couponCode||'')})</span><span class="num">−${fmtPrice(a.discount)}</span></div>`:''}
         <div class="tc-row total"><span>Toplam</span><span class="num">${fmtPrice(a.total)}</span></div>
         ${a.address? `<div class="tc-addr">${ICONS.pin}<span>${escapeHtml(a.address)}</span></div>`:''}
-        ${a.payment==='iban'? ibanBoxHtml() : ''}
       </div>
       <div class="track-actions">
         ${key==='tamamlandi' && rateEligible(true)? `<button type="button" class="btn btn-primary btn-block rate-cta" data-track="rate" style="min-height:50px;margin-bottom:10px;">⭐ Siparişini Değerlendir</button>`:''}
@@ -5845,15 +5861,28 @@ const PAY_LABEL = { nakit:'Nakit', iban:'IBAN / Havale', kart:'IBAN / Havale' };
 const IBAN_DEFAULT = { iban:'TR940006200053900006650437', name:'Nuray Kaya' };
 function ibanInfo(){ const st = (state && state.settings) || {}; return { iban: String(st.iban || IBAN_DEFAULT.iban).replace(/\s+/g,'').toUpperCase(), name: st.ibanName || IBAN_DEFAULT.name }; }
 function fmtIban(v){ return String(v).replace(/(.{4})/g,'$1 ').trim(); }
-function ibanBoxHtml(){
-  const b = ibanInfo();
+function ibanBoxHtml(o){
+  const b = ibanInfo(), x = o || {};
   return `<div class="iban-box">
-    <div class="ib-h">Ödemeyi bu hesaba yapabilirsiniz</div>
+    <div class="ib-h">${x.head || 'Ödemeyi bu hesaba yapabilirsiniz'}</div>${x.total!=null? `
+    <div class="tp-tut"><span>Ödenecek tutar</span><b class="num">${fmtPrice(x.total)}</b></div>`:''}
     <div class="ib-row"><div class="ib-v"><small>IBAN</small><b class="num">${escapeHtml(fmtIban(b.iban))}</b></div>
       <button type="button" class="btn btn-sm ib-copy" data-copy="${escapeHtml(b.iban)}" data-copy-msg="IBAN kopyalandı">Kopyala</button></div>
     <div class="ib-row"><div class="ib-v"><small>Alıcı Adı</small><b>${escapeHtml(b.name)}</b></div>
-      <button type="button" class="btn btn-sm ib-copy" data-copy="${escapeHtml(b.name)}" data-copy-msg="Alıcı adı kopyalandı">Kopyala</button></div>
+      <button type="button" class="btn btn-sm ib-copy" data-copy="${escapeHtml(b.name)}" data-copy-msg="Alıcı adı kopyalandı">Kopyala</button></div>${x.note? `
+    <p class="tp-not">${x.note}</p>`:''}
   </div>`;
+}
+/* Sipariş Takibi'nde ödeme: IBAN siparişinde hesap bilgisi hemen durumun altında, diğerlerinde tek dokunuşla açılır */
+let trackIbanOpen = '';      // müşterinin IBAN'ı açtığı sipariş (durum değişip ekran yenilenince kapanmasın)
+function trackPayHtml(a, key){
+  if(key==='iptal' || key==='kayip') return '';                       // iptal siparişte ödeme istenmez
+  const head = key==='tamamlandi' ? 'Henüz ödemediyseniz bu hesaba yapabilirsiniz' : '', pk = payKey(a);
+  if(pk==='iban') return `<div class="track-pay">${ibanBoxHtml({ head, total:a.total })}</div>`;
+  const open = trackIbanOpen===a.id;
+  return `<div class="track-pay"><div class="tp-satir"><span>Ödeme: <b>${pk==='nakit'?'Kapıda nakit':'Belirtilmedi'}</b></span>
+      <button type="button" class="btn btn-sm tp-ac" data-track="iban" aria-expanded="${open}">${open?'IBAN\'ı gizle':'IBAN ile öde'}</button></div>
+    ${open? ibanBoxHtml({ head, total:a.total, note: pk==='nakit' ? 'Siparişiniz kapıda nakit olarak kayıtlı. IBAN ile öderseniz kuryemize söyleyin.' : '' }) : ''}</div>`;
 }
 /* Kopyalama: Instagram / uygulama içi tarayıcılarda clipboard izni yoksa eski yöntemle */
 function copyText(t){
