@@ -4907,7 +4907,7 @@ const KVKK_VER = '2026-12-30';
 const KVKK_KIM = { ad:'Nuray Kaya', adres:'Gaziosmanpaşa Mahallesi, Semiye Sitesi, Bergama / İzmir', eposta:'ricemore.online@gmail.com', tarih:'30 Aralık 2026' };
 function kvkkTextHtml(){
   const biz = escapeHtml(brandName()), k = KVKK_KIM, tel = SHOP_TEL.replace(/(\d{4})(\d{3})(\d{2})(\d{2})/, '$1 $2 $3 $4');
-  return `<p><b>${escapeHtml(k.ad)} (${biz})</b> olarak kişisel verilerinizin güvenliğine önem veriyoruz. Bu aydınlatma metni, 6698 sayılı Kişisel Verilerin Korunması Kanunu'nun ("Kanun") 10. maddesi ile Aydınlatma Yükümlülüğünün Yerine Getirilmesinde Uyulacak Usul ve Esaslar Hakkında Tebliğ uyarınca, internet sitemiz üzerinden ya da telefon ve mesaj yoluyla sipariş veren müşterilerimizi bilgilendirmek amacıyla hazırlanmıştır.</p>
+  return `<p><b>${biz}</b> olarak kişisel verilerinizin güvenliğine önem veriyoruz. Bu aydınlatma metni, 6698 sayılı Kişisel Verilerin Korunması Kanunu'nun ("Kanun") 10. maddesi ile Aydınlatma Yükümlülüğünün Yerine Getirilmesinde Uyulacak Usul ve Esaslar Hakkında Tebliğ uyarınca, internet sitemiz üzerinden ya da telefon ve mesaj yoluyla sipariş veren müşterilerimizi bilgilendirmek amacıyla hazırlanmıştır.</p>
     <h4>1. Veri Sorumlusunun Kimliği</h4>
     <p>Kanun uyarınca kişisel verileriniz, veri sorumlusu sıfatıyla ${escapeHtml(k.ad)} (${biz}) tarafından aşağıda açıklanan kapsamda işlenmektedir.</p>
     <p>Adres: ${escapeHtml(k.adres)}<br>E-posta: <a href="mailto:${k.eposta}">${k.eposta}</a><br>Telefon: <a href="tel:+9${SHOP_TEL}">${tel}</a></p>
