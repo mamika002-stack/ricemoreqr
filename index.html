@@ -2174,6 +2174,22 @@ body.aydin{ --dalga:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000
 /* --- önceki siparişler --- */
 .aydin .qo-card{padding:15px!important;border:0!important;border-radius:18px!important;background:#FAF1E6!important;} .aydin .qo-top{padding-bottom:9px;border-bottom:1.5px dashed var(--kesik);} .aydin .qo-top b{font-family:var(--font-display);font-size:18px;font-weight:400;color:var(--yesil);}
 @media (prefers-reduced-motion:reduce){ .alan .tik{transition:none;} }
+
+/* ---- Uber siparişi: kartın sol üst köşesinde etiket. Uber'in logosu değildir, düz yazıdır. ---- */
+.uber-row,.cr-card.uber-row{position:relative;}
+.kv-row.uber-row{padding-top:44px!important;}
+.cr-card.uber-row{padding-top:46px;}
+.uber-tag{position:absolute;top:-1px;left:-1px;display:inline-flex;align-items:center;padding:6px 14px 6px 13px;border-radius:13px 0 13px 0;background:#211304;color:#FFF9EF;font-size:14px;font-weight:800;line-height:1.3;}
+.cr-card .uber-tag{border-radius:20px 0 13px 0;padding-left:16px;}
+.uber-tag i{margin-left:8px;font-style:normal;font-weight:600;opacity:.8;}
+.uber-ara{display:inline-flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:13px;}
+.uber-ara b{font-size:14px;letter-spacing:.03em;}
+.uber-pay{display:inline-flex;align-items:center;padding:6px 12px;border-radius:99px;font-size:12.5px;font-weight:800;border:1px solid rgba(10,87,21,.35);background:rgba(10,87,21,.1);color:#0A5715;}
+.uber-iptal{margin:6px 0 0;font-size:13px;font-weight:700;color:#A81F13;}
+.uber-sec{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+.uber-sec.tek{grid-template-columns:minmax(0,1fr);}
+.uber-sec .btn{min-height:52px;font-size:16px;white-space:normal;}
+.ks-seg.uber,.ks-sw.uber{background:#211304;}
 </style>
 </head>
 <body>
@@ -2951,6 +2967,7 @@ function startOrdersListener(){
   const ref = fbRef.child('orders');
   ref.on('value', snap=>{                       // tüm siparişler — güvenli dizi dönüşümü
     state.orders = toList(snap.val());
+    uberIptalBak();
     refreshAdminOrdersUI();
     try{ ntfyBackupCheck(); }catch(e){}
   }, err=>{ ordersListening = false; showToast(/permission/i.test(err.message||'') ? 'Siparişleri görmek için tekrar giriş yapın' : 'Siparişler okunamadı: ' + err.message); });
@@ -2971,8 +2988,8 @@ function startOrdersListener(){
     if(o.source==='manuel'){ refreshAdminOrdersUI(); return; }   // panelden girilen sipariş: ses/bildirim yok
     playOrderSound();
     if(navigator.vibrate) navigator.vibrate([200,100,200]);
-    showToast('🛎 Yeni sipariş: ' + fmtMoney(o.total, state.settings.currency));
-    if(document.hidden) localNotify('🔔 Yeni Sipariş Alındı! - Emkey Eats', `Müşteri: ${o.customerName||'—'} | Tutar: ${fmtMoney(o.total, state.settings.currency)} - Detaylar için tıklayın.`, 'order-'+o.id, kitchenLink());
+    showToast((isUber(o) ? '🛎 Yeni Uber siparişi: ' : '🛎 Yeni sipariş: ') + fmtMoney(o.total, state.settings.currency));
+    if(document.hidden) localNotify(isUber(o) ? 'Yeni Uber siparişi - Emkey Eats' : '🔔 Yeni Sipariş Alındı! - Emkey Eats', `Müşteri: ${o.customerName||'—'} | Tutar: ${fmtMoney(o.total, state.settings.currency)} - Detaylar için tıklayın.`, 'order-'+o.id, kitchenLink());
     refreshAdminOrdersUI();
   }, err=>{ ordersListening = false; showToast('Sipariş dinleme hatası: ' + err.message); });
   ref.once('value').then(()=>{ ordersInitialDone = true; });
@@ -4910,7 +4927,7 @@ const KVKK_VER = '2026-12-30';
 const KVKK_KIM = { ad:'Nuray Kaya', adres:'Gaziosmanpaşa Mahallesi, Semiye Sitesi, Bergama / İzmir', eposta:'ricemore.online@gmail.com', tarih:'30 Aralık 2026' };
 function kvkkTextHtml(){
   const biz = escapeHtml(brandName()), k = KVKK_KIM, tel = SHOP_TEL.replace(/(\d{4})(\d{3})(\d{2})(\d{2})/, '$1 $2 $3 $4');
-  return `<p><b>${biz}</b> olarak kişisel verilerinizin güvenliğine önem veriyoruz. Bu aydınlatma metni, 6698 sayılı Kişisel Verilerin Korunması Kanunu'nun ("Kanun") 10. maddesi ile Aydınlatma Yükümlülüğünün Yerine Getirilmesinde Uyulacak Usul ve Esaslar Hakkında Tebliğ uyarınca, internet sitemiz üzerinden ya da telefon ve mesaj yoluyla sipariş veren müşterilerimizi bilgilendirmek amacıyla hazırlanmıştır.</p>
+  return `<p><b>${biz}</b> olarak kişisel verilerinizin güvenliğine önem veriyoruz. Bu aydınlatma metni, 6698 sayılı Kişisel Verilerin Korunması Kanunu'nun ("Kanun") 10. maddesi ile Aydınlatma Yükümlülüğünün Yerine Getirilmesinde Uyulacak Usul ve Esaslar Hakkında Tebliğ uyarınca, internet sitemiz, telefon, mesaj veya Uber Eats Trendyol Go üzerinden sipariş veren müşterilerimizi bilgilendirmek amacıyla hazırlanmıştır.</p>
     <h4>1. Veri Sorumlusunun Kimliği</h4>
     <p>Kanun uyarınca kişisel verileriniz, veri sorumlusu sıfatıyla ${escapeHtml(k.ad)} (${biz}) tarafından aşağıda açıklanan kapsamda işlenmektedir.</p>
     <p>Adres: ${escapeHtml(k.adres)}<br>E-posta: <a href="mailto:${k.eposta}">${k.eposta}</a><br>Telefon: <a href="tel:+9${SHOP_TEL}">${tel}</a></p>
@@ -4919,11 +4936,11 @@ function kvkkTextHtml(){
     <p>Konum bilginiz, yalnızca sipariş sırasında "Konumumu kuryeye gönder" seçeneğini kullanmanız ve cihazınızda izin vermeniz hâlinde, siparişin adresinize ulaştırılması amacıyla işlenmektedir. Konum paylaşılmadan da sipariş verilebilir.</p>
     <p>İndirim kodu kullanmanız hâlinde kod kullanım kaydınız, aynı kodun aynı telefon numarasıyla yeniden kullanılmasının önlenmesi amacıyla işlenmektedir. Değerlendirme yapmanız hâlinde puan, yorum ve önerileriniz hizmetimizin geliştirilmesi amacıyla işlenmekte olup puanınız ve yorumunuz, adınız kısaltılarak menü sayfasında herkese açık şekilde yayımlanmaktadır.</p>
     <h4>3. Kişisel Verilerin Toplanma Yöntemi ve Hukuki Sebebi</h4>
-    <p>Kişisel verileriniz, internet sitemizdeki sipariş ve değerlendirme formları aracılığıyla otomatik yolla; telefon veya mesajla verilen siparişlerde ise bilgilerin tarafımızca sisteme kaydedilmesi suretiyle toplanmaktadır. Ad, telefon, adres ve geçmiş sipariş bilgileriniz, sonraki siparişlerinizde kolaylık sağlaması için kullandığınız tarayıcıda da saklanmakta olup tarayıcınızın site verileri silinerek buradan kaldırılabilir.</p>
+    <p>Kişisel verileriniz, internet sitemizdeki sipariş ve değerlendirme formları aracılığıyla otomatik yolla; telefon veya mesajla verilen siparişlerde ise bilgilerin tarafımızca sisteme kaydedilmesi suretiyle toplanmaktadır. Uber Eats Trendyol Go üzerinden verilen siparişlerde adınız, teslimat adresiniz ve konumu, sipariş içeriğiniz, sipariş notunuz, tutar ve ödeme şekli bu platform tarafından otomatik yolla tarafımıza iletilmekte; bu bilgiler yalnızca siparişin hazırlanması, teslimi ve kayıtlarının tutulması amacıyla Kanun'un 5. maddesinin 2. fıkrasının (c) ve (ç) bentleri uyarınca işlenmektedir. Ad, telefon, adres ve geçmiş sipariş bilgileriniz, sonraki siparişlerinizde kolaylık sağlaması için kullandığınız tarayıcıda da saklanmakta olup tarayıcınızın site verileri silinerek buradan kaldırılabilir.</p>
     <p>Kimlik, iletişim ve müşteri işlem bilgileriniz, Kanun'un 5. maddesinin 2. fıkrasının (c) bendi uyarınca bir sözleşmenin kurulması veya ifasıyla doğrudan doğruya ilgili olması ve (ç) bendi uyarınca veri sorumlusunun hukuki yükümlülüğünü yerine getirebilmesi için zorunlu olması; indirim kodu kullanım kaydınız ile değerlendirmeleriniz, (f) bendi uyarınca veri sorumlusunun meşru menfaatleri için zorunlu olması; konum bilginiz ise 5. maddenin 1. fıkrası uyarınca açık rızanız hukuki sebeplerine dayanılarak işlenmektedir.</p>
     <h4>4. Kişisel Verilerin Aktarılması</h4>
-    <p>Kişisel verileriniz; siparişin teslimi amacıyla kuryemize, yol tarifi alınması hâlinde adres veya konum bilginizle sınırlı olarak kuryenin kullandığı harita uygulamasına (Google Haritalar, Apple Haritalar, Yandex Haritalar veya kuryenin cihazındaki başka bir harita uygulaması), sipariş takip bağlantısının size iletilmesi amacıyla telefon numaranızla sınırlı olarak WhatsApp'a, IBAN ile ödeme yapmanız hâlinde ödemenin alınması amacıyla ilgili bankalara ve mevzuat gereği talep edilmesi hâlinde yetkili kamu kurum ve kuruluşlarına aktarılabilmektedir.</p>
-    <p><b>Yurt dışına aktarım:</b> Sipariş kayıtlarınız, sistemimizin çalıştığı Google Firebase veri tabanında saklanmaktadır. Bu veri tabanının sunucuları Amerika Birleşik Devletleri'nde bulunduğundan kişisel verileriniz yurt dışına aktarılmaktadır.</p>
+    <p>Kişisel verileriniz; siparişin teslimi amacıyla kuryemize, yol tarifi alınması hâlinde adres veya konum bilginizle sınırlı olarak kuryenin kullandığı harita uygulamasına (Google Haritalar, Apple Haritalar, Yandex Haritalar veya kuryenin cihazındaki başka bir harita uygulaması), sipariş takip bağlantısının size iletilmesi amacıyla telefon numaranızla sınırlı olarak WhatsApp'a, IBAN ile ödeme yapmanız hâlinde ödemenin alınması amacıyla ilgili bankalara, Uber Eats Trendyol Go siparişlerinde sipariş durumunun bildirilmesi amacıyla bu platforma ve mevzuat gereği talep edilmesi hâlinde yetkili kamu kurum ve kuruluşlarına aktarılabilmektedir.</p>
+    <p><b>Yurt dışına aktarım:</b> Sipariş kayıtlarınız, sistemimizin çalıştığı Google Firebase veri tabanında saklanmaktadır. Bu veri tabanının sunucuları Amerika Birleşik Devletleri'nde bulunduğundan kişisel verileriniz yurt dışına aktarılmaktadır. Uber Eats Trendyol Go siparişleri sistemimize Cloudflare altyapısı üzerinden iletilmekte olup bu altyapının sunucuları yurt dışında bulunabilmektedir.</p>
     <p>İnternet sitesinin görüntülenmesi sırasında GitHub ve Google, yeni sipariş bildiriminin iletilmesi sırasında ise ntfy hizmeti IP adresinize erişebilmektedir. Söz konusu bildirimde ad, telefon, adres ve sipariş içeriği yer almamaktadır. Kişisel verileriniz reklam ve pazarlama amacıyla üçüncü kişilerle paylaşılmamaktadır.</p>
     <h4>5. İlgili Kişinin Hakları</h4>
     <p>Kanun'un 11. maddesi uyarınca veri sorumlusuna başvurarak; kişisel verilerinizin işlenip işlenmediğini öğrenme, işlenmişse buna ilişkin bilgi talep etme, işlenme amacını ve amacına uygun kullanılıp kullanılmadığını öğrenme, yurt içinde veya yurt dışında aktarıldığı üçüncü kişileri bilme, eksik veya yanlış işlenmiş olması hâlinde düzeltilmesini isteme, Kanun'da öngörülen şartlar çerçevesinde silinmesini veya yok edilmesini isteme, düzeltme, silme ve yok etme işlemlerinin verilerin aktarıldığı üçüncü kişilere bildirilmesini isteme, işlenen verilerin münhasıran otomatik sistemler vasıtasıyla analiz edilmesi suretiyle aleyhinize bir sonucun ortaya çıkmasına itiraz etme ve kanuna aykırı işleme sebebiyle zarara uğramanız hâlinde zararın giderilmesini talep etme haklarına sahipsiniz.</p>
@@ -4935,11 +4952,11 @@ function kvkkPolitikaHtml(){
   const biz = escapeHtml(brandName()), k = KVKK_KIM;
   return `<p><b>${biz}</b> olarak müşterilerimizin kişisel verilerini 6698 sayılı Kişisel Verilerin Korunması Kanunu'na ("Kanun") uygun şekilde işlemeyi ve korumayı esas alıyoruz. Bu politika, kişisel verileri işlerken uyduğumuz ilkeleri, verilere kimlerin erişebildiğini ve taleplerinizi nasıl iletebileceğinizi açıklar.</p>
     <h4>1. Kapsam</h4>
-    <p>Politika, internet sitemiz üzerinden ya da telefon ve mesaj yoluyla sipariş veren veya değerlendirme yapan müşterilerimizin kişisel verilerini kapsar. Hangi verilerin hangi amaç ve hukuki sebeple işlendiği, kimlere aktarıldığı ve veri sorumlusunun kimliği <a href="#" role="button" class="kvkk-link" data-metin="aydinlatma">Aydınlatma Metni</a>'nde yer almaktadır.</p>
+    <p>Politika, internet sitemiz, telefon, mesaj veya Uber Eats Trendyol Go üzerinden sipariş veren veya değerlendirme yapan müşterilerimizin kişisel verilerini kapsar. Hangi verilerin hangi amaç ve hukuki sebeple işlendiği, kimlere aktarıldığı ve veri sorumlusunun kimliği <a href="#" role="button" class="kvkk-link" data-metin="aydinlatma">Aydınlatma Metni</a>'nde yer almaktadır.</p>
     <h4>2. Temel İlkeler</h4>
     <p>Kanun'un 4. maddesi uyarınca kişisel verilerin işlenmesinde; hukuka ve dürüstlük kurallarına uygun olma, doğru ve gerektiğinde güncel olma, belirli, açık ve meşru amaçlar için işlenme, işlendikleri amaçla bağlantılı, sınırlı ve ölçülü olma ve ilgili mevzuatta öngörülen veya işlendikleri amaç için gerekli olan süre kadar muhafaza edilme ilkeleri esas alınır.</p>
     <h4>3. Verilere Erişim ve Güvenlik</h4>
-    <p>Sipariş kayıtlarınızın tamamını yalnızca işletmemizin yönetici ve kurye hesaplarıyla giriş yapan kişiler görüntüleyebilir. Kayıtlar, hizmet sağlayıcımız Google'ın Firebase veri tabanında tutulur ve sitemize şifreli bağlantı (HTTPS) üzerinden erişilir.</p>
+    <p>Sipariş kayıtlarınızın tamamını yalnızca işletmemizin yönetici ve kurye hesaplarıyla giriş yapan kişiler görüntüleyebilir. Uber Eats Trendyol Go siparişlerini sistemimize aktaran bağlantı yalnızca bu platformdan gelen sipariş kayıtlarına erişebilir. Kayıtlar, hizmet sağlayıcımız Google'ın Firebase veri tabanında tutulur ve sitemize şifreli bağlantı (HTTPS) üzerinden erişilir.</p>
     <p>Sipariş takip bağlantısını açan kişi yalnızca siparişin durumunu görebilir; ad, telefon, adres ve sipariş içeriği bu bağlantıda gösterilmez. İşletmemize gönderilen yeni sipariş bildiriminde de bu bilgilere yer verilmez.</p>
     <h4>4. Verilerin Düzeltilmesi ve Silinmesi</h4>
     <p>Eksik veya yanlış verilerinizin düzeltilmesini, Kanun'un 7. maddesindeki şartların oluşması hâlinde silinmesini veya yok edilmesini talep edebilirsiniz. Mevzuat gereği saklanması gereken kayıtlar bu kapsamın dışında kalabilir. Tarayıcınızda saklanan ad, telefon, adres ve geçmiş sipariş bilgilerini, tarayıcınızın site verilerini silerek kendiniz kaldırabilirsiniz.</p>
@@ -5969,6 +5986,56 @@ const NEXT_STEP = {
   hazirlaniyor: { to:'yolda',        text:'🛵 Yola Çıkar',          cls:'road' },
   yolda:        { to:'tamamlandi',   text:'✅ Teslim Edildi',        cls:'done' }
 };
+/* ============================= UBER SİPARİŞLERİ (Uber Eats Trendyol Go) =============================
+   Bağlantı (sunucu) Uber'den gelen siparişi orders/uber_<no> altına yazar: source:'uber', payment:'uber',
+   uber:{ kod, no, tel, pin, kapida, iptal }. Panel Uber'e doğrudan bağlanmaz; adımları bağlantıya iletir.
+   Uber anahtarı BU DOSYADA DURMAZ (site kodu herkese açık), yalnız bağlantının gizli ayarındadır. */
+const UBER_BAGLANTI = 'https://emkey-uber.ricemore-online-b74.workers.dev';
+const UBER_SURE = [15, 20, 30, 40];             // Uber kabul ederken hazırlama süresini ister
+const UBER_IPTAL = [[621,'Malzeme kalmadı'],[623,'Hazırlayamıyoruz'],[624,'Yoğunluk ya da kurye yok'],[626,'Adres teslimat alanı dışında'],[622,'Dükkân kapalı'],[627,'Sipariş karışıklığı']];
+function isUber(o){ return !!o && o.source==='uber'; }
+function uberTag(o){ const u = o.uber || {}; return `<span class="uber-tag">Uber${u.kod? `<i class="num">#${escapeHtml(u.kod)}</i>`:''}</span>`; }
+function uberPayText(o){ const u = o.uber || {}; return u.kapida ? 'Kapıda ödenecek: ' + u.kapida : "Uber'den ödendi"; }
+function uberCallHtml(o){                       // Uber müşterinin numarasını vermez: ortak numara + kod
+  const u = o.uber || {}; if(!u.tel) return '';
+  return `<span class="uber-ara"><a class="tel-link" href="tel:${escapeHtml(String(u.tel).replace(/[^+\d]/g,''))}">📞 ${escapeHtml(u.tel)}</a>${u.pin? `<span>Arayınca tuşla: <b class="num">${escapeHtml(u.pin)}</b></span>`:''}</span>`;
+}
+function uberCrCall(o){ const t = o.uber && o.uber.tel; return t ? `<a class="cr-btn call" href="tel:${escapeHtml(String(t).replace(/[^+\d]/g,''))}">📞<span>Müşteriyi Ara</span></a>` : ''; }
+function uberGonder(o, to, ek){                 // bağlantı Uber'e iletir; Uber kabul etmezse hata döner, kart yerinde kalır
+  if(!UBER_BAGLANTI) return Promise.reject(new Error('Uber bağlantısı henüz kurulmadı'));
+  const a = fbAuth(), k = a && a.currentUser; if(!k) return Promise.reject(new Error('Önce giriş yapın'));
+  return k.getIdToken().then(t=>fetch(UBER_BAGLANTI + '/adim', { method:'POST', headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + t }, body: JSON.stringify(Object.assign({ id:o.id, durum:to }, ek||{})) }))
+    .then(c=>{ if(!c.ok) throw new Error('Uber bu adımı almadı'); });
+}
+const uberYolda = new Set();                    // yanıtı beklenen adım: iki kez gönderilmesin
+const uberBizden = new Set();                   // iptali biz yaptıysak "Uber iptal etti" uyarısı çıkmasın
+function uberMove(o, to, done){                 // done(): Uber kabul ettikten sonra kartı taşır
+  if(uberYolda.has(o.id)){ showToast("Uber'den yanıt bekleniyor"); return; }
+  const yolla = ek=>{ uberYolda.add(o.id); showToast("Uber'e iletiliyor");
+    if(to==='iptal') uberBizden.add(o.id);
+    uberGonder(o, to, ek).then(()=>{ uberYolda.delete(o.id); if(ek && ek.neden) { const x = UBER_IPTAL.find(n=>n[0]===ek.neden); (o.uber = o.uber || {}).iptal = x ? x[1] : ''; } done(); })
+      .catch(e=>{ uberYolda.delete(o.id); uberBizden.delete(o.id); showToast(e.message + ". Uber panelinden yap"); refreshAdminOrdersUI(); if(view==='admin' && adminTab==='orders') render(); }); };
+  const sec = (baslik, soru, dugmeler, tek, secildi)=>{
+    openModal(baslik, `<p class="hint" style="margin:0 0 12px;">${soru}</p><div class="uber-sec ${tek?'tek':''}">${dugmeler.map(([v,t])=>`<button type="button" class="btn" data-uber-sec="${v}">${t}</button>`).join('')}</div>`, '');
+    document.querySelectorAll('[data-uber-sec]').forEach(b=>b.addEventListener('click', ()=>{ closeModal(); setTimeout(()=>secildi(+b.dataset.uberSec), 230); }));
+    modalOnClose = ()=>{ if(view==='admin' && adminTab==='orders') render(); else if(view==='courier') renderCourierBody(); };
+  };
+  const no = o.uber && o.uber.kod ? ' #' + escapeHtml(o.uber.kod) : '';
+  if(to==='hazirlaniyor') return sec('Uber siparişi' + no, 'Kaç dakikada hazır olur? Uber kabul ederken bu süreyi istiyor.', UBER_SURE.map(d=>[d, d + ' dk']), false, d=>yolla({ sure:d }));
+  if(to==='iptal') return sec('Uber siparişini iptal et' + no, 'Neden iptal ediyorsun? Neden Uber\'e gider, geri alınamaz.', UBER_IPTAL, true, n=>yolla({ neden:n }));
+  yolla();
+}
+function uberDurumSec(o){                       // Uber adımları geri alınamaz: yalnız şimdiki durum ve iptal
+  const st = o.status || 'yeni'; return st==='yeni' || st==='hazirlaniyor' ? [st, 'iptal'] : [st];
+}
+let uberEski = null;
+function uberIptalBak(){                        // müşteri ya da Uber iptal ederse mutfak duysun
+  const simdi = {}; getOrders().filter(isUber).forEach(o=>{ simdi[o.id] = o.status||'yeni';
+    if(uberEski && uberEski[o.id] && uberEski[o.id]!=='iptal' && uberEski[o.id]!=='tamamlandi' && o.status==='iptal' && !uberBizden.has(o.id)){
+      playOrderSound(); if(navigator.vibrate) navigator.vibrate([400,150,400]);
+      showToast('Uber siparişi iptal edildi: #' + ((o.uber||{}).kod||'')); } });
+  uberEski = simdi;
+}
 /* ============================= KURYE PANELİ =============================
    emkeyeats.com/#kurye (veya ?kurye) → kurye şifresiyle giriş. Sekmeler: Yeni · Hazırlanıyor · Yolda.
    Arşiv yok: "Teslim Edildi" yapılan sipariş kuryenin ekranından düşer (mutfakta Tamamlandı'ya geçer). */
@@ -6018,14 +6085,16 @@ function courierItemsHtml(o){
     const sub = [];
     if(li.customName) sub.push('📦 ' + boxNameUpper(li.customName));
     if(li.options) sub.push(optsText(li.options));
+    if(li.secim) sub.push(toList(li.secim).join(' · '));
     const bundle = toList(li.bundle).map(pp=>'↳ ' + pp.name + (pp.options? ' · ' + optsText(pp.options) : '') + (pp.customName? ' · 📦 ' + boxNameUpper(pp.customName) : ''));
     return `<div class="cr-li"><b>${li.qty}× ${escapeHtml(li.name||'')}${linePriceHtml(li)}</b>${sub.length? `<small>${escapeHtml(sub.join(' · '))}</small>`:''}${bundle.map(x=>`<small>${escapeHtml(x)}</small>`).join('')}</div>`;
   }).join('');
 }
 function courierCard(o){
   const nx = NEXT_STEP[o.status||'yeni'], pk = payKey(o);
-  const pay = pk==='nakit' ? `<span class="cr-pay nakit">💵 Nakit tahsil edilecek</span>` : pk==='iban' ? `<span class="cr-pay iban">🏦 IBAN / Havale</span>` : `<span class="cr-pay none">❔ Ödeme belirtilmedi</span>`;
-  return `<article class="cr-card ${freshOrderIds.has(o.id)?'order-fresh':''}" data-cr-row="${o.id}">
+  const pay = isUber(o) ? `<span class="uber-pay">${escapeHtml(uberPayText(o))}</span>` : pk==='nakit' ? `<span class="cr-pay nakit">💵 Nakit tahsil edilecek</span>` : pk==='iban' ? `<span class="cr-pay iban">🏦 IBAN / Havale</span>` : `<span class="cr-pay none">❔ Ödeme belirtilmedi</span>`;
+  return `<article class="cr-card ${isUber(o)?'uber-row':''} ${freshOrderIds.has(o.id)?'order-fresh':''}" data-cr-row="${o.id}">
+    ${isUber(o)? uberTag(o) : ''}
     <div class="cr-top">
       <div class="cr-who"><b>${escapeHtml(o.customerName||'Müşteri')}</b>${o.source==='manuel'? `<span class="src-tag">${o.orderType==='dukkan'?'🏪 DÜKKAN':'📞 TELEFON'}</span>`:''}</div>
       <span class="wait-badge ${waitClass(o.createdAt)}" data-since="${o.createdAt}">⏱ ${waitText(o.createdAt)}</span>
@@ -6034,10 +6103,11 @@ function courierCard(o){
     <div class="cr-items">${courierItemsHtml(o)}</div>
     ${o.note? `<div class="cr-note">📝 ${escapeHtml(o.note)}</div>`:''}
     <div class="cr-sum"><span class="cr-total num">${fmtPrice(o.total||0)}</span>${pay}</div>
+    ${isUber(o) && o.uber && o.uber.pin? `<div class="uber-ara"><span>Arayınca tuşla: <b class="num">${escapeHtml(o.uber.pin)}</b></span></div>`:''}
     <div class="cr-acts">
       ${(o.address || hasGeo(o))? `<button type="button" class="cr-btn map" data-cr-map="${o.id}">${ICONS.pin}<span>Haritada Aç</span></button>` : ''}
-      ${o.phone? `<a class="cr-btn call" href="${escapeHtml(telHref(o.phone))}">📞<span>Müşteriyi Ara</span></a>` : ''}
-      ${nx? `<button type="button" class="cr-btn next ${nx.cls}" data-cr-next="${o.id}" data-to="${nx.to}">${nx.text}</button>` : ''}
+      ${isUber(o)? uberCrCall(o) : o.phone? `<a class="cr-btn call" href="${escapeHtml(telHref(o.phone))}">📞<span>Müşteriyi Ara</span></a>` : ''}
+      ${nx? `<button type="button" class="cr-btn next ${nx.cls}" data-cr-next="${o.id}" data-to="${nx.to}">${isUber(o) && nx.to==='hazirlaniyor'? '✅ Kabul Et' : nx.text}</button>` : ''}
     </div>
   </article>`;
 }
@@ -6081,18 +6151,21 @@ function renderCourierBody(){
     const id = b.dataset.crNext, to = b.dataset.to, row = b.closest('[data-cr-row]');
     if(to==='tamamlandi' && !confirm('Sipariş teslim edildi olarak işaretlensin mi?')) return;
     b.disabled = true;
+    const kart = getOrders().find(x=>x.id===id);
     const apply = ()=>{
       updateOrderStatus(id, to);
       const t = COURIER_TABS.find(x=>x.match({status:to}));
       showToast(to==='tamamlandi' ? '✅ Teslim edildi — listeden kaldırıldı' : `Sipariş "${t? t.label : to}" sekmesine taşındı`, 'success');
       renderCourierBody();
     };
-    if(row){ row.style.maxHeight = row.scrollHeight + 'px'; void row.offsetHeight; row.classList.add('leaving'); setTimeout(apply, 280); } else apply();
+    const tasi = ()=>{ if(row && row.isConnected){ row.style.maxHeight = row.scrollHeight + 'px'; void row.offsetHeight; row.classList.add('leaving'); setTimeout(apply, 280); } else apply(); };
+    if(isUber(kart)) uberMove(kart, to, tasi); else tasi();
   }));
 }
 
-function moveOrder(id, status, rowEl){
+function moveOrder(id, status, rowEl, uberTamam){
   const o = getOrders().find(x=>x.id===id); if(!o || o.status===status) return;
+  if(isUber(o) && !uberTamam) return uberMove(o, status, ()=>moveOrder(id, status, document.querySelector('[data-order-row="'+id+'"]'), true));
   const from = orderTabOf(o.status), to = orderTabOf(status);
   const apply = ()=>{
     updateOrderStatus(id, status);
@@ -6406,7 +6479,7 @@ function kasaData(){
   const list = kasaAll ? all : all.filter(o=>istDay(new Date(o.createdAt)).date===kasaDate);
   const valid = list.filter(o=>o.status!=='iptal'), cancelled = list.filter(o=>o.status==='iptal');
   const sum = arr => Math.round(arr.reduce((t,o)=>t + (Number(o.total)||0), 0)*100)/100;
-  const isMan = o => o.source==='manuel';
+  const isMan = o => o.source==='manuel', isSite = o => !isMan(o) && !isUber(o);
   const done = valid.filter(o=>o.status==='tamamlandi'), open = valid.filter(o=>o.status!=='tamamlandi');
   const pay = k => valid.filter(o=>payKey(o)===k);
   const items = {};
@@ -6415,11 +6488,12 @@ function kasaData(){
   valid.forEach(o=>{ const h = istHour(new Date(o.createdAt)); hours[h].n++; hours[h].rev += Number(o.total)||0; });
   return {
     list, valid, cancelled, ciro: sum(valid), count: valid.length,
-    online: { n: valid.filter(o=>!isMan(o)).length, sum: sum(valid.filter(o=>!isMan(o))) },
+    online: { n: valid.filter(isSite).length, sum: sum(valid.filter(isSite)) },
+    uber: { n: valid.filter(isUber).length, sum: sum(valid.filter(isUber)) },
     manuel: { n: valid.filter(isMan).length, sum: sum(valid.filter(isMan)) },
     nakit: { n: pay('nakit').length, sum: sum(pay('nakit')), done: sum(pay('nakit').filter(o=>o.status==='tamamlandi')) },
     iban: { n: pay('iban').length, sum: sum(pay('iban')), done: sum(pay('iban').filter(o=>o.status==='tamamlandi')) },
-    none: { n: pay('').length, sum: sum(pay('')) },
+    none: { n: pay('').length, sum: sum(pay('')) }, uberPay: { n: pay('uber').length, sum: sum(pay('uber')) },
     done: { n: done.length, sum: sum(done) }, open: { n: open.length, sum: sum(open) },
     cancel: { n: cancelled.length, sum: sum(cancelled) },
     discount: Math.round(valid.reduce((t,o)=>t + (Number(o.discount)||0), 0)*100)/100,
@@ -6466,7 +6540,7 @@ function renderKasaBody(box){
       </div>
       <div class="ks-grid">
         ${stat('Toplam Ciro', fmtPrice(D.ciro), D.discount? 'İndirimler düşüldü: −'+fmtPrice(D.discount) : 'İptaller hariç', 'gold')}
-        ${stat('Sipariş Adedi', D.count, `🌐 Online ${D.online.n} · 📞 Manuel ${D.manuel.n}`)}
+        ${stat('Sipariş Adedi', D.count, `🌐 Online ${D.online.n} · 📞 Manuel ${D.manuel.n}${D.uber.n? ` · Uber ${D.uber.n}`:''}`)}
         ${stat('Ortalama Sepet', fmtPrice(D.count? D.ciro/D.count : 0), 'sipariş başına')}
         ${stat('🏦 Gün Sonu IBAN', fmtPrice(D.iban.sum), D.iban.n+' sipariş · teslim edilen '+fmtPrice(D.iban.done))}
         ${stat('✅ Teslim Edilen', fmtPrice(D.done.sum), D.done.n+' sipariş')}
@@ -6477,20 +6551,23 @@ function renderKasaBody(box){
     <div class="ks-two">
       <div class="card">
         <h3>Ödeme Türüne Göre</h3>
-        ${bar([{v:D.nakit.sum, cls:'nakit', label:'Nakit'},{v:D.iban.sum, cls:'iban', label:'IBAN / Havale'},{v:D.none.sum, cls:'none', label:'Belirtilmemiş'}], D.ciro)}
+        ${bar([{v:D.nakit.sum, cls:'nakit', label:'Nakit'},{v:D.iban.sum, cls:'iban', label:'IBAN / Havale'},{v:D.uberPay.sum, cls:'uber', label:'Uber'},{v:D.none.sum, cls:'none', label:'Belirtilmemiş'}], D.ciro)}
         <table class="ks-table"><thead><tr><th>Ödeme</th><th>Adet</th><th>Tutar</th><th>Pay</th><th>Tahsil edilen</th></tr></thead><tbody>
           ${row('nakit','💵 Nakit', D.nakit.n, D.nakit.sum, D.ciro, fmtPrice(D.nakit.done))}
           ${row('iban','🏦 IBAN / Havale', D.iban.n, D.iban.sum, D.ciro, fmtPrice(D.iban.done))}
+          ${D.uberPay.n? row('uber','Uber öder', D.uberPay.n, D.uberPay.sum, D.ciro, 'Uber\'de') : ''}
           ${D.none.n? row('none','❔ Belirtilmemiş', D.none.n, D.none.sum, D.ciro, '—') : ''}
         </tbody></table>
+        ${D.uberPay.n? `<div class="hint" style="margin-top:8px;">Uber tutarı müşterinin ödediğidir. Uber'in kestiği komisyon düşülmedi, kasadaki nakde ve IBAN'a eklenmez.</div>`:''}
         ${D.none.n? `<div class="hint" style="margin-top:8px;">"Belirtilmemiş": ödeme şekli eklenmeden önce gelen siparişler. Sipariş kartındaki "Ödeme?" seçicisinden düzeltebilirsiniz.</div>`:''}
       </div>
       <div class="card">
         <h3>Sipariş Kaynağına Göre</h3>
-        ${bar([{v:D.online.sum, cls:'iban', label:'Online'},{v:D.manuel.sum, cls:'nakit', label:'Manuel'}], D.ciro)}
+        ${bar([{v:D.online.sum, cls:'iban', label:'Online'},{v:D.manuel.sum, cls:'nakit', label:'Manuel'},{v:D.uber.sum, cls:'uber', label:'Uber'}], D.ciro)}
         <table class="ks-table"><thead><tr><th>Kaynak</th><th>Adet</th><th>Tutar</th><th>Pay</th></tr></thead><tbody>
           ${row('iban','🌐 Online (QR menü)', D.online.n, D.online.sum, D.ciro)}
           ${row('nakit','📞 Manuel (telefon / dükkan)', D.manuel.n, D.manuel.sum, D.ciro)}
+          ${D.uber.n? row('uber','Uber', D.uber.n, D.uber.sum, D.ciro) : ''}
         </tbody></table>
         <div class="ks-status">
           <span>🟡 Açık (yeni / hazırlanıyor / yolda): <b class="num">${D.open.n} · ${fmtPrice(D.open.sum)}</b></span>
@@ -6517,8 +6594,8 @@ function renderKasaBody(box){
         ${orders.slice(0, 300).map(o=>`<tr class="${o.status==='iptal'?'ks-cancel':''}">
           <td class="num">${kasaAll? fmtDateTime(o.createdAt) : new Intl.DateTimeFormat('tr-TR',{timeZone:'Europe/Istanbul', hour:'2-digit', minute:'2-digit'}).format(new Date(o.createdAt))}</td>
           <td>${escapeHtml(o.customerName||'—')}</td>
-          <td>${o.source==='manuel'? (o.orderType==='dukkan'?'🏪 Dükkan':'📞 Telefon') : '🌐 Online'}</td>
-          <td>${payKey(o)==='nakit'?'💵 Nakit': payKey(o)==='iban'?'🏦 IBAN':'<span class="ks-muted">—</span>'}</td>
+          <td>${o.source==='manuel'? (o.orderType==='dukkan'?'🏪 Dükkan':'📞 Telefon') : isUber(o)? 'Uber' : '🌐 Online'}</td>
+          <td>${payKey(o)==='nakit'?'💵 Nakit': payKey(o)==='iban'?'🏦 IBAN': payKey(o)==='uber'?'Uber':'<span class="ks-muted">—</span>'}</td>
           <td class="num"><b>${fmtPrice(o.total||0)}</b></td>
           <td><span class="pill ${({yeni:'info',hazirlaniyor:'warn',yolda:'road',tamamlandi:'ok',iptal:'danger'})[o.status]||'info'}">${stLabel[o.status]||'Yeni'}</span></td>
         </tr>`).join('')}
@@ -6538,7 +6615,7 @@ function renderKasaBody(box){
   if(cp) cp.addEventListener('click', ()=>{
     const t = [`${brandName()} · Kasa Raporu`, title, '',
       `Toplam ciro: ${fmtPrice(D.ciro)} (${D.count} sipariş)`,
-      `Online: ${D.online.n} sipariş · ${fmtPrice(D.online.sum)}`, `Manuel: ${D.manuel.n} sipariş · ${fmtPrice(D.manuel.sum)}`,
+      `Online: ${D.online.n} sipariş · ${fmtPrice(D.online.sum)}`, `Manuel: ${D.manuel.n} sipariş · ${fmtPrice(D.manuel.sum)}`, D.uber.n? `Uber: ${D.uber.n} sipariş · ${fmtPrice(D.uber.sum)} (komisyon düşülmedi)` : '',
       `Gün sonu Nakit: ${fmtPrice(D.nakit.sum)} (kasada: ${fmtPrice(D.nakit.done)})`, `Gün sonu IBAN: ${fmtPrice(D.iban.sum)} (teslim edilen: ${fmtPrice(D.iban.done)})`,
       D.none.n? `Ödeme belirtilmemiş: ${fmtPrice(D.none.sum)}` : '', D.discount? `İndirimler: −${fmtPrice(D.discount)}` : '',
       `İptal: ${D.cancel.n}${D.cancel.n? ' ('+fmtPrice(D.cancel.sum)+')' : ''}`,
@@ -6589,27 +6666,28 @@ function renderAdminOrders(root){
     </button>`).join('')}</div>
   <div class="card">
     ${orders.length? `<div class="kv-list ord-list">${orders.map(o=>{ const nx = NEXT_STEP[o.status||'yeni']; return `
-      <div class="kv-row ${freshOrderIds.has(o.id)?'order-fresh':''}" data-order-row="${o.id}" style="align-items:flex-start;">
-        <div>
+      <div class="kv-row ${isUber(o)?'uber-row':''} ${freshOrderIds.has(o.id)?'order-fresh':''}" data-order-row="${o.id}" style="align-items:flex-start;">
+        <div>${isUber(o)? uberTag(o) : ''}
           <div class="adm-items">${toList(o.items).map(li=>{ const op = li.options;
-            return `<div class="adm-item"><strong>${li.qty}x ${escapeHtml(li.name)}</strong>${linePriceHtml(li)}${li.daily? ' <span class="adm-tag daily">⭐ GÜNÜN MENÜSÜ</span>':''}${li.partner? ` <span class="adm-tag pt">🤝 İŞ ORTAĞI: ${escapeHtml(li.partner)}</span>`:''}${li.customName? `<div><span class="adm-boxname">📦 KUTU: ${escapeHtml(boxNameUpper(li.customName))}</span></div>`:''}${op? admOptsHtml(op) : ''}${li.bundle? admBundleHtml(li) : ''}</div>`; }).join('')}</div>
+            return `<div class="adm-item"><strong>${li.qty}x ${escapeHtml(li.name)}</strong>${linePriceHtml(li)}${li.daily? ' <span class="adm-tag daily">⭐ GÜNÜN MENÜSÜ</span>':''}${li.partner? ` <span class="adm-tag pt">🤝 İŞ ORTAĞI: ${escapeHtml(li.partner)}</span>`:''}${li.customName? `<div><span class="adm-boxname">📦 KUTU: ${escapeHtml(boxNameUpper(li.customName))}</span></div>`:''}${op? admOptsHtml(op) : ''}${li.bundle? admBundleHtml(li) : ''}${li.secim? `<div class="adm-opts">${toList(li.secim).map(x=>`<span class="adm-tag base">${escapeHtml(x)}</span>`).join('')}</div>`:''}</div>`; }).join('')}
+            ${isUber(o) && o.status==='iptal' && o.uber && o.uber.iptal? `<div class="uber-iptal">İptal nedeni: ${escapeHtml(o.uber.iptal)}</div>`:''}</div>
           ${/^fail/.test(String(o.ntfy||''))? `<div><span class="adm-tag" style="background:#FDECEA;color:#B3261E;border-color:#F3B8B2;">🔕 Telefon bildirimi gönderilemedi — ${escapeHtml(ntfyWhy(o.ntfy))}</span></div>`:''}
           ${o.source==='manuel'? `<div><span class="src-tag">${o.orderType==='dukkan'? '🏪 DÜKKAN / GEL-AL' : '📞 TELEFON SİPARİŞİ'} · MANUEL</span></div>`:''}
           <div class="hint">${fmtDateTime(o.createdAt)}${o.customerName?' · '+escapeHtml(o.customerName):''}${o.address ? ' · Adres: ' + escapeHtml(o.address) : ''}${o.note?' · Not: '+escapeHtml(o.note):''}</div>
-          ${(o.phone || o.address || hasGeo(o))? `<div class="ord-contact">${o.phone? `<a class="tel-link" href="${escapeHtml(telHref(o.phone))}" title="Müşteriyi ara">📞 ${escapeHtml(fmtPhone(o.phone))}</a>`:''}${(o.address || hasGeo(o))? `<button type="button" class="tel-link map-link" data-order-map="${o.id}" title="Haritada aç / Yol tarifi">${ICONS.pin}<span>Yol Tarifi</span>${hasGeo(o)? '<i class="map-pin-dot" title="Müşteri konumu var"></i>':''}</button>`:''}${isWaiting(o) && validPhone(o.phone)? `<a class="tel-link" href="${escapeHtml(trackWaHref(o))}" target="_blank" rel="noopener" title="Müşteriye takip linkini WhatsApp'tan gönder">🔗 Takip linki</a>`:''}</div>`:''}
+          ${(o.phone || o.address || hasGeo(o) || isUber(o))? `<div class="ord-contact">${isUber(o)? uberCallHtml(o) : o.phone? `<a class="tel-link" href="${escapeHtml(telHref(o.phone))}" title="Müşteriyi ara">📞 ${escapeHtml(fmtPhone(o.phone))}</a>`:''}${(o.address || hasGeo(o))? `<button type="button" class="tel-link map-link" data-order-map="${o.id}" title="Haritada aç / Yol tarifi">${ICONS.pin}<span>Yol Tarifi</span>${hasGeo(o)? '<i class="map-pin-dot" title="Müşteri konumu var"></i>':''}</button>`:''}${isWaiting(o) && !isUber(o) && validPhone(o.phone)? `<a class="tel-link" href="${escapeHtml(trackWaHref(o))}" target="_blank" rel="noopener" title="Müşteriye takip linkini WhatsApp'tan gönder">🔗 Takip linki</a>`:''}</div>`:''}
           <div class="num" style="margin-top:4px;">${fmtMoney(o.total, state.settings.currency)}${isWaiting(o)? `<span class="wait-badge ${waitClass(o.createdAt)}" data-since="${o.createdAt}">⏱ ${waitText(o.createdAt)}</span>`:''}</div>
           ${o.coupon? `<div class="adm-coupon">🎟️ ${escapeHtml(o.coupon.code||'')} · −${fmtPrice(o.discount||0)}${o.subtotal? ` <span style="font-weight:600;opacity:.8;">(ara toplam ${fmtPrice(o.subtotal)})</span>`:''}</div>`:''}
         </div>
         <div class="ord-side">
           <select data-order-status="${o.id}" class="pill ${statusClass[o.status]||'info'}" style="border:none;">
-            ${Object.keys(statusLabel).map(s=>`<option value="${s}" ${o.status===s?'selected':''}>${statusLabel[s]}</option>`).join('')}
+            ${(isUber(o)? uberDurumSec(o) : Object.keys(statusLabel)).map(s=>`<option value="${s}" ${o.status===s?'selected':''}>${statusLabel[s]}</option>`).join('')}
           </select>
-          ${nx? `<button type="button" class="btn btn-sm ord-act ${nx.cls}" data-order-next="${o.id}" data-to="${nx.to}">${nx.text}</button>`:''}
-          <select data-order-pay="${o.id}" class="pill pay-pill ${payKey(o)||'none'}" aria-label="Ödeme şekli">
+          ${nx? `<button type="button" class="btn btn-sm ord-act ${nx.cls}" data-order-next="${o.id}" data-to="${nx.to}">${isUber(o) && nx.to==='hazirlaniyor'? '✅ Kabul Et' : nx.text}</button>`:''}
+          ${isUber(o)? `<span class="uber-pay">${escapeHtml(uberPayText(o))}</span>` : `<select data-order-pay="${o.id}" class="pill pay-pill ${payKey(o)||'none'}" aria-label="Ödeme şekli">
             <option value="" ${!payKey(o)?'selected':''}>❔ Ödeme?</option>
             <option value="nakit" ${payKey(o)==='nakit'?'selected':''}>💵 Nakit</option>
             <option value="iban" ${payKey(o)==='iban'?'selected':''}>🏦 IBAN</option>
-          </select>
+          </select>`}
         </div>
       </div>`; }).join('')}</div>
       ${hidden? `<button type="button" class="btn btn-sm btn-block" id="arch-more" style="margin-top:12px;">Daha eski ${hidden} siparişi göster</button>`:''}`
