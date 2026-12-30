@@ -2152,6 +2152,17 @@ body.aydin{ --dalga:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000
 .aydin .tp-satir,.aydin .iban-box{border:1.5px dashed #CDB292!important;border-radius:16px 14px 17px 14px!important;background:var(--kagit)!important;} .aydin .iban-box .ib-h{font-size:14.5px;color:var(--yesil)!important;} .aydin .ib-row{border:0;border-top:1.5px dashed var(--kesik);border-radius:0;background:none;padding:10px 0;} .aydin .iban-box .ib-row:last-child{padding-bottom:0;} .aydin .ib-v small{font-size:12.5px;letter-spacing:0;text-transform:none;color:var(--soluk);} .aydin .ib-v b{font-size:15px;line-height:1.35;} .aydin .iban-box .btn,.aydin .tp-ac{min-height:44px;border:1.5px solid var(--yesil)!important;border-radius:12px;background:#FFFFFF!important;color:var(--yesil)!important;font-weight:800;}
 .aydin .track-actions .btn:not(.btn-primary){border:1.5px solid var(--yesil);background:#FFFFFF;color:var(--yesil);font-size:15.5px;font-weight:800;border-radius:14px;} .aydin .track-list button.on{border-color:var(--yesil);background:#EBF7ED;}
 .aydin .no-order .no-ico{width:84px;height:84px;background:#FAF1E6;} .aydin .no-order .no-ico svg{width:46px;height:46px;} .aydin .no-order h2{display:inline-block;padding-bottom:11px;color:var(--yesil);font-size:23px;background:var(--dalga) center bottom no-repeat;}
+/* --- aydınlatma metni --- */
+.aydin .kvkk-chk{font-size:15px!important;align-items:center;min-height:32px;} .aydin .kvkk-box{margin-top:0;} .aydin .geo-ask small:empty{display:none;}
+.aydin .foot-link{display:inline-flex;align-items:center;min-height:44px;margin:2px auto 0;padding:0 12px;border:0;background:none;color:var(--yesil);font:700 13.5px/1.3 var(--font-body);text-decoration:underline;text-underline-offset:4px;cursor:pointer;} .aydin .c-foot .foot-link{display:flex;}
+.am-perde{position:fixed;inset:0;z-index:1200;display:flex;align-items:flex-end;justify-content:center;background:rgba(33,19,4,.55);animation:amIn .2s ease both;} @keyframes amIn{from{opacity:0}}
+.am{display:flex;flex-direction:column;width:100%;max-width:560px;max-height:92vh;max-height:92dvh;border-radius:26px 26px 0 0;background:#FFFFFF;color:var(--murekkep);overflow:hidden;}
+.am-ust{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px 14px;border-bottom:1px solid var(--cizgi);} .aydin .am-ust h3{margin:0;font-family:var(--font-body)!important;font-size:18px;font-weight:800;line-height:1.3;color:var(--murekkep);}
+.aydin .am-ust .icon-btn{flex:none;display:grid;place-items:center;width:46px;height:46px;padding:0;border:0;border-radius:50%;background:#EAF6EC;color:var(--murekkep);line-height:0;}
+.am-ic{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:18px 20px 22px;font-size:15.5px;line-height:1.6;} .am-ic p{margin:0 0 10px;}
+.aydin .am-ic h4{margin:22px 0 8px;font-family:var(--font-body)!important;font-size:16px;font-weight:800;line-height:1.35;color:var(--murekkep);}
+.am-ic a{color:var(--yesil);font-weight:600;text-underline-offset:3px;overflow-wrap:anywhere;} .am-tarih{margin-top:20px!important;font-size:13px;color:var(--soluk);}
+.am-alt{padding:12px 20px calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--cizgi);background:#FFFFFF;} .aydin .am-alt .btn{min-height:54px;}
 /* --- açılıştaki kampanya penceresi --- */
 .aydin .dialog.campaign{background:#FFFFFF!important;border:0;box-shadow:0 -10px 40px -20px rgba(60,45,10,.35)!important;} .aydin .dialog.campaign .dialog-head{border-bottom:0!important;} .aydin .dialog.campaign .dialog-head h3{opacity:0;} .aydin .dialog.campaign .dialog-body{padding-top:0!important;}
 .cp-foto{width:min(52vw,196px);height:min(52vw,196px);margin:-28px auto 16px;border:6px solid var(--yesil-2);border-radius:50%;overflow:hidden;background:#FAF1E6;box-sizing:border-box;} .cp-foto img{display:block;width:122%;max-width:none;height:122%;margin:-1% 0 0 -11%;object-fit:cover;}
@@ -2985,6 +2996,7 @@ function guardBack(){ if(view!=='menu' || backGuard) return; try{ history.pushSt
 window.addEventListener('popstate', ()=>{
   if(!backGuard || location.hash) return;
   backGuard = false;
+  if(closeAydinlatma()){ if(document.getElementById('modal-overlay')) guardBack(); return; }
   if(view==='menu' && document.getElementById('modal-overlay')) closeModal(); else history.back();
 });
 function openModal(title, bodyHtml, footHtml, cls){
@@ -3140,7 +3152,7 @@ function renderCustomerMenu(root){
         </div>
         <section class="daily" id="daily" aria-label="Menüler" hidden></section>
         <main id="menu-list"></main>
-        <footer class="c-foot"><b>${escapeHtml(brandName())}</b> · ${escapeHtml(brandTagline())}<small>Görseller temsilidir.</small></footer>
+        <footer class="c-foot"><b>${escapeHtml(brandName())}</b> · ${escapeHtml(brandTagline())}<button type="button" class="foot-link" data-aydinlatma>Kişisel veriler ve KVKK</button><small>Görseller temsilidir.</small></footer>
       </div>
       <nav class="dock glass" id="dock" aria-label="Alt menü"></nav>`;
     const input = root.querySelector('#search-input');
@@ -4673,9 +4685,8 @@ function openCartModal(){
       </div></div>
     <div class="field kvkk-field" id="kvkk-field">
       <label class="kvkk-chk"><input type="checkbox" id="cart-kvkk"><span class="kvkk-box" aria-hidden="true"></span>
-        <span><button type="button" class="kvkk-link" id="kvkk-open">KVKK Aydınlatma Metni</button>'ni okudum. Ad, telefon ve adres bilgilerimin siparişimin hazırlanıp teslim edilmesi için işlenmesini onaylıyorum. <em>(Zorunlu)</em></span></label>
+        <span><button type="button" class="kvkk-link" id="kvkk-open">KVKK aydınlatma metnini</button> okudum.</span></label>
       <p class="alan-hata">Siparişi onaylamak için bu kutuyu işaretle.</p>
-      <div class="kvkk-text" id="kvkk-text" hidden>${kvkkTextHtml()}</div>
     </div>`;
   const foot = `<div class="send-wrap"><div id="cart-closed" role="alert"></div><div class="pay-son" id="pay-son" hidden><span>Ödeme: <b></b></span><button type="button" id="pay-son-btn">Değiştir</button></div><button type="button" class="btn btn-primary btn-block btn-lg" id="cart-send"><span>Siparişi onayla</span><span class="btn-sub num" id="cart-send-total"></span></button></div>`;
   openModal('Sepet', body, foot);
@@ -4714,8 +4725,7 @@ function openCartModal(){
   if(appliedCoupon && validPhone(ph.value)) recheckCouponForPhone();
   document.getElementById('kvkk-open').addEventListener('click', e=>{
     e.preventDefault(); e.stopPropagation();
-    const t = document.getElementById('kvkk-text'); t.hidden = !t.hidden;
-    if(!t.hidden) setTimeout(()=>t.scrollIntoView({block:'nearest', behavior:'smooth'}), 30);
+    openAydinlatma();
   });
   document.getElementById('cart-kvkk').addEventListener('change', e=>{ if(e.target.checked) document.getElementById('kvkk-field').classList.remove('invalid'); });
   document.getElementById('cart-send').addEventListener('click', sendOrder);
@@ -4893,18 +4903,48 @@ async function sendOrder(){
 
 
 /* ============================= KVKK ============================= */
-const KVKK_VER = '2026-12';
+const KVKK_VER = '2026-12-30';
+const KVKK_KIM = { ad:'Nuray Kaya', adres:'Gaziosmanpaşa Mahallesi, Semiye Sitesi, Bergama / İzmir', eposta:'ricemore.online@gmail.com', tarih:'30 Aralık 2026' };
 function kvkkTextHtml(){
-  const s = state.settings || {}, biz = escapeHtml(brandName()), loc = escapeHtml(s.location || 'Bergama / İzmir');
-  return `<h4>Kişisel Verilerin Korunması Aydınlatma Metni</h4>
-    <p><b>Veri sorumlusu:</b> ${biz} (${loc}). 6698 sayılı Kişisel Verilerin Korunması Kanunu ("KVKK") kapsamında sizi bilgilendirmek isteriz.</p>
-    <p><b>Hangi verileri alıyoruz?</b> Ad soyad, telefon numarası, teslimat adresi, sipariş içeriği ve notunuz; yalnızca siz izin verirseniz konumunuz.</p>
-    <p><b>Neden?</b> Siparişinizi hazırlamak ve adresinize teslim etmek, gerektiğinde sizi aramak, sipariş durumunu size göstermek, kupon kullanımını kontrol etmek ve yasal kayıt (muhasebe) yükümlülüklerimizi yerine getirmek için.</p>
-    <p><b>Hukuki sebep:</b> KVKK m.5/2-c (sözleşmenin kurulması ve ifası) ve m.5/2-ç (hukuki yükümlülük).</p>
-    <p><b>Kimlerle paylaşılır?</b> Siparişi teslim eden kuryemizle ve yasal zorunluluk hâlinde yetkili kurumlarla. Sipariş kayıtları, sunucuları yurt dışında da bulunabilen Google Firebase altyapısında saklanır. Verileriniz reklam veya pazarlama amacıyla üçüncü kişilere verilmez.</p>
-    <p><b>Ne kadar saklanır?</b> Amacın gerektirdiği ve yasal mevzuatın öngördüğü süre boyunca; sonrasında silinir veya anonim hâle getirilir.</p>
-    <p><b>Haklarınız (KVKK m.11):</b> Verilerinizin işlenip işlenmediğini öğrenme, bilgi isteme, düzeltilmesini veya silinmesini isteme, itiraz etme ve zarara uğramanız hâlinde tazminat talep etme. Talepleriniz için bizimle telefon veya Instagram üzerinden iletişime geçebilirsiniz.</p>`;
+  const biz = escapeHtml(brandName()), k = KVKK_KIM, tel = SHOP_TEL.replace(/(\d{4})(\d{3})(\d{2})(\d{2})/, '$1 $2 $3 $4');
+  return `<p><b>${escapeHtml(k.ad)} (${biz})</b> olarak kişisel verilerinizin güvenliğine önem veriyoruz. Bu aydınlatma metni, 6698 sayılı Kişisel Verilerin Korunması Kanunu'nun ("Kanun") 10. maddesi ile Aydınlatma Yükümlülüğünün Yerine Getirilmesinde Uyulacak Usul ve Esaslar Hakkında Tebliğ uyarınca, internet sitemiz üzerinden ya da telefon ve mesaj yoluyla sipariş veren müşterilerimizi bilgilendirmek amacıyla hazırlanmıştır.</p>
+    <h4>1. Veri Sorumlusunun Kimliği</h4>
+    <p>Kanun uyarınca kişisel verileriniz, veri sorumlusu sıfatıyla ${escapeHtml(k.ad)} (${biz}) tarafından aşağıda açıklanan kapsamda işlenmektedir.</p>
+    <p>Adres: ${escapeHtml(k.adres)}<br>E-posta: <a href="mailto:${k.eposta}">${k.eposta}</a><br>Telefon: <a href="tel:+9${SHOP_TEL}">${tel}</a></p>
+    <h4>2. İşlenen Kişisel Veriler ve İşleme Amaçları</h4>
+    <p>Kimlik ve iletişim bilgileriniz (ad, soyad, telefon numarası, teslimat adresi) ile müşteri işlem bilgileriniz (sipariş içeriği, sipariş notu, tutar, ödeme şekli); siparişinizin alınması, hazırlanması ve teslim edilmesi, gerektiğinde sizinle iletişime geçilmesi, sipariş durumunun size gösterilmesi, ödemenin alınması ve mevzuatın öngördüğü kayıtların tutulması amaçlarıyla işlenmektedir. Kart bilginiz talep edilmemektedir.</p>
+    <p>Konum bilginiz, yalnızca sipariş sırasında "Konumumu kuryeye gönder" seçeneğini kullanmanız ve cihazınızda izin vermeniz hâlinde, siparişin adresinize ulaştırılması amacıyla işlenmektedir. Konum paylaşılmadan da sipariş verilebilir.</p>
+    <p>İndirim kodu kullanmanız hâlinde kod kullanım kaydınız, aynı kodun aynı telefon numarasıyla yeniden kullanılmasının önlenmesi amacıyla işlenmektedir. Değerlendirme yapmanız hâlinde puan, yorum ve önerileriniz hizmetimizin geliştirilmesi amacıyla işlenmekte olup puanınız ve yorumunuz, adınız kısaltılarak menü sayfasında herkese açık şekilde yayımlanmaktadır.</p>
+    <h4>3. Kişisel Verilerin Toplanma Yöntemi ve Hukuki Sebebi</h4>
+    <p>Kişisel verileriniz, internet sitemizdeki sipariş ve değerlendirme formları aracılığıyla otomatik yolla; telefon veya mesajla verilen siparişlerde ise bilgilerin tarafımızca sisteme kaydedilmesi suretiyle toplanmaktadır. Ad, telefon, adres ve geçmiş sipariş bilgileriniz, sonraki siparişlerinizde kolaylık sağlaması için kullandığınız tarayıcıda da saklanmakta olup tarayıcınızın site verileri silinerek buradan kaldırılabilir.</p>
+    <p>Kimlik, iletişim ve müşteri işlem bilgileriniz, Kanun'un 5. maddesinin 2. fıkrasının (c) bendi uyarınca bir sözleşmenin kurulması veya ifasıyla doğrudan doğruya ilgili olması ve (ç) bendi uyarınca veri sorumlusunun hukuki yükümlülüğünü yerine getirebilmesi için zorunlu olması; indirim kodu kullanım kaydınız ile değerlendirmeleriniz, (f) bendi uyarınca veri sorumlusunun meşru menfaatleri için zorunlu olması; konum bilginiz ise 5. maddenin 1. fıkrası uyarınca açık rızanız hukuki sebeplerine dayanılarak işlenmektedir.</p>
+    <h4>4. Kişisel Verilerin Aktarılması</h4>
+    <p>Kişisel verileriniz; siparişin teslimi amacıyla kuryemize, yol tarifi alınması hâlinde adres veya konum bilginizle sınırlı olarak kuryenin kullandığı harita uygulamasına (Google Haritalar, Apple Haritalar, Yandex Haritalar veya kuryenin cihazındaki başka bir harita uygulaması), sipariş takip bağlantısının size iletilmesi amacıyla telefon numaranızla sınırlı olarak WhatsApp'a, IBAN ile ödeme yapmanız hâlinde ödemenin alınması amacıyla ilgili bankalara ve mevzuat gereği talep edilmesi hâlinde yetkili kamu kurum ve kuruluşlarına aktarılabilmektedir.</p>
+    <p><b>Yurt dışına aktarım:</b> Sipariş kayıtlarınız, sistemimizin çalıştığı Google Firebase veri tabanında saklanmaktadır. Bu veri tabanının sunucuları Amerika Birleşik Devletleri'nde bulunduğundan kişisel verileriniz yurt dışına aktarılmaktadır.</p>
+    <p>İnternet sitesinin görüntülenmesi sırasında GitHub ve Google, yeni sipariş bildiriminin iletilmesi sırasında ise ntfy hizmeti IP adresinize erişebilmektedir. Söz konusu bildirimde ad, telefon, adres ve sipariş içeriği yer almamaktadır. Kişisel verileriniz reklam ve pazarlama amacıyla üçüncü kişilerle paylaşılmamaktadır.</p>
+    <h4>5. İlgili Kişinin Hakları</h4>
+    <p>Kanun'un 11. maddesi uyarınca veri sorumlusuna başvurarak; kişisel verilerinizin işlenip işlenmediğini öğrenme, işlenmişse buna ilişkin bilgi talep etme, işlenme amacını ve amacına uygun kullanılıp kullanılmadığını öğrenme, yurt içinde veya yurt dışında aktarıldığı üçüncü kişileri bilme, eksik veya yanlış işlenmiş olması hâlinde düzeltilmesini isteme, Kanun'da öngörülen şartlar çerçevesinde silinmesini veya yok edilmesini isteme, düzeltme, silme ve yok etme işlemlerinin verilerin aktarıldığı üçüncü kişilere bildirilmesini isteme, işlenen verilerin münhasıran otomatik sistemler vasıtasıyla analiz edilmesi suretiyle aleyhinize bir sonucun ortaya çıkmasına itiraz etme ve kanuna aykırı işleme sebebiyle zarara uğramanız hâlinde zararın giderilmesini talep etme haklarına sahipsiniz.</p>
+    <h4>6. Başvuru</h4>
+    <p>Haklarınıza ilişkin taleplerinizi, adınızı, soyadınızı, siparişte kullandığınız telefon numarasını ve talebinizin konusunu belirterek <a href="mailto:${k.eposta}">${k.eposta}</a> adresine veya yazılı olarak iletebilirsiniz. Verilerinizin yetkisiz kişilere açıklanmaması için kimliğinizi doğrulayan ek bilgi istenebilir. Başvurunuz en geç otuz gün içinde ücretsiz olarak sonuçlandırılır; işlemin ayrıca bir maliyet gerektirmesi hâlinde mevzuatta öngörülen ücret talep edilebilir. Verilen cevabı yetersiz bulmanız hâlinde Kişisel Verileri Koruma Kurulu'na şikâyette bulunabilirsiniz.</p>
+    <p class="am-tarih">Güncelleme tarihi: ${escapeHtml(k.tarih)}</p>`;
 }
+/* Metin sepetin üstünde ayrı pencerede açılır; sepette yazılanlar kaybolmaz */
+let amOdak = null;
+function openAydinlatma(){
+  if(document.getElementById('aydinlatma')) return;
+  guardBack(); amOdak = document.activeElement;
+  const el = document.createElement('div'); el.id = 'aydinlatma'; el.className = 'am-perde';
+  el.innerHTML = `<div class="am" role="dialog" aria-modal="true" aria-labelledby="am-baslik"><div class="am-ust"><h3 id="am-baslik">Kişisel Verilerin Korunması Aydınlatma Metni</h3><button type="button" class="icon-btn" data-am-kapat aria-label="Kapat">${ICONS.close}</button></div>
+    <div class="am-ic">${kvkkTextHtml()}</div><div class="am-alt"><button type="button" class="btn btn-primary btn-block" data-am-kapat>Tamam</button></div></div>`;
+  el.addEventListener('click', e=>{ if(e.target===el || e.target.closest('[data-am-kapat]')) closeAydinlatma(); });
+  document.body.appendChild(el); el.querySelector('[data-am-kapat]').focus({ preventScroll:true });
+}
+function closeAydinlatma(){
+  const el = document.getElementById('aydinlatma'); if(!el) return false;
+  el.remove(); if(amOdak && amOdak.isConnected) amOdak.focus({ preventScroll:true }); amOdak = null; return true;
+}
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && closeAydinlatma()) e.stopImmediatePropagation(); }, true);
+document.addEventListener('click', e=>{ if(e.target.closest && e.target.closest('[data-aydinlatma]')) openAydinlatma(); });
 
 /* ============================= PUANLAMA & YORUMLAR =============================
    Firebase: qrmenu_data/reviews/{siparişId}  → menüde herkese görünür (isim kısaltılmış, telefon yok)
