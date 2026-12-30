@@ -1066,6 +1066,12 @@
   .tc-addr{display:flex;gap:8px;margin-top:10px;font-size:12.8px;color:var(--text-dim);line-height:1.45;}
   .tc-addr svg{width:15px;height:15px;color:var(--gold);margin-top:2px;}
   .track-actions{margin-top:16px;display:grid;gap:8px;}
+  .track-actions a.btn{display:flex;align-items:center;justify-content:center;min-height:50px;text-decoration:none;}
+  .track-not{margin:0 auto;max-width:330px;font-size:13px;line-height:1.45;color:var(--text-dim);text-align:center;} .track .track-link{justify-self:center;text-align:center;text-decoration:underline;text-underline-offset:3px;}
+  .track-list{display:flex;gap:8px;overflow-x:auto;margin:0 0 12px;padding:2px;} .track-list button{flex:1 0 auto;min-height:44px;padding:0 14px;border:1px solid var(--border);border-radius:12px;background:none;color:var(--text-dim);font:600 13.5px var(--font-body);cursor:pointer;} .track-list button.on{border:2px solid var(--gold);color:var(--text);}
+  .no-acts{width:100%;margin:0;} .no-order{text-align:center;padding:8px 4px 4px;} .no-order .no-ico{width:64px;height:64px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;background:var(--ok-soft);color:var(--gold);} .no-order .no-ico svg{width:30px;height:30px;}
+  .no-order h2{margin:0;font-family:var(--font-display);font-weight:400;font-size:22px;line-height:1.2;} .no-order p{margin:10px auto 0;max-width:340px;font-size:14.5px;line-height:1.5;color:var(--text-dim);} .no-order p b{color:var(--text);}
+  .no-list{margin:16px 0 0;text-align:left;} .no-list h4{margin:0 0 6px;font-size:14px;} .no-list button{display:flex;width:100%;min-height:52px;align-items:center;justify-content:space-between;gap:12px;padding:8px 2px;border:0;border-top:1px solid var(--border);background:none;color:var(--text);font:600 14px var(--font-body);text-align:left;cursor:pointer;} .no-list small{display:block;font-weight:500;color:var(--text-dim);}
 
   /* ============================= TOAST ============================= */
   #toast-root{position:fixed;right:20px;bottom:24px;z-index:90;display:flex;flex-direction:column;gap:8px;pointer-events:none;}
@@ -2372,6 +2378,12 @@ let selectedCategoryId = '';
 let searchQuery = '';
 let cart = loadCart();
 
+/* Telefonda saklama: tarayıcı kayda izin vermezse (dolu / kısıtlı) bilgi en azından sayfa açıkken bellekte durur */
+const depo = { m:{},
+  al(k){ try{ const v = localStorage.getItem(k); if(v!==null) return v; }catch(e){} return k in this.m ? this.m[k] : null; },
+  koy(k, v){ try{ localStorage.setItem(k, v); delete this.m[k]; }catch(e){ this.m[k] = v; } },
+  sil(k){ delete this.m[k]; try{ localStorage.removeItem(k); }catch(e){} },
+  json(k){ try{ return JSON.parse(this.al(k)); }catch(e){ return null; } } };
 function loadCart(){ try{ return JSON.parse(localStorage.getItem('qrmenu_cart_v1')) || {}; }catch(e){ return {}; } }
 function saveCart(){ if(manual && manual.building) return; try{ localStorage.setItem('qrmenu_cart_v1', JSON.stringify(cart)); }catch(e){} }
 function loadCustomer(){ try{ return JSON.parse(localStorage.getItem('qrmenu_customer_v1')) || {}; }catch(e){ return {}; } }
@@ -2499,10 +2511,10 @@ function initFirebase(){
           }
           if(!settingsMissing && !state.settings.bundleTabAdded) addBundleTab();
           if(!settingsMissing && !state.settings.menuTabsV1) migrateMenuTabs();
-          startTracking();
+          startTracking(); flushOutbox();
         }
         render();
-        if(first) setTimeout(()=> isCourierUrl() ? openCourier() : location.hash==='#mutfak' ? openAdminLogin('orders') : startWelcomeFlow(), isCourierUrl() ? 0 : 400);
+        if(first) setTimeout(()=> isCourierUrl() ? openCourier() : location.hash==='#mutfak' ? openAdminLogin('orders') : trackLinkId() ? openTrackLink() : startWelcomeFlow(), isCourierUrl() ? 0 : 400);
       }, err=>{ renderSetupError('Bağlantı hatası: '+err.message); });
     });
   }catch(e){ renderSetupError('Config geçersiz görünüyor: '+e.message); }
@@ -2585,22 +2597,50 @@ function saveState(){
   // orders burada YAZILMAZ: siparişler 'orders/<id>' altında kalır. Yorumlar da kendi yolunda yazılır.
   saveKeys(Object.keys(state).filter(k=>k!=='orders' && k!=='reviews'));
 }
-function pushOrder(order){
-  if(!fbRef){ showToast('Bağlantı yok, sipariş iletilemedi. Lütfen internetinizi kontrol edip tekrar deneyin.'); return false; }
-  let acked = false;
-  const warn = setTimeout(()=>{ if(!acked) showNetWarn(true); }, 10000);   // 10 sn içinde sunucu onaylamazsa uyar
-  fbRef.child('orders').child(order.id).set(order).then(()=>{
-    acked = true; clearTimeout(warn);
-    if(document.getElementById('net-warn')){ showNetWarn(false); showToast('✅ Siparişiniz bize ulaştı', 'success'); }
-  }).catch(e=>{ clearTimeout(warn); console.error(e); showNetWarn(false); showToast('Sipariş iletilemedi: '+e.message); });
+function orderExists(id){ return fbRef.child('orders').child(id).child('status').once('value').then(x=>!!x.val()); }
+/* cb.ok: sunucu siparişi aldı · cb.fail: sunucu almadı (sepet geri konur) */
+function pushOrder(order, cb){
+  if(!fbRef){ showToast('Bağlantı yok, sipariş iletilemedi. İnternetini kontrol edip tekrar dene.'); return false; }
+  cb = cb || {};
+  let bitti = false;
+  const warn = setTimeout(()=>{ if(!bitti) showNetWarn(true); }, 10000);   // 10 sn içinde sunucu onaylamazsa uyar
+  const oldu = ()=>{ bitti = true; clearTimeout(warn); const uyari = !!document.getElementById('net-warn'); showNetWarn(false);
+    if(cb.ok) cb.ok(); if(uyari) showToast('Siparişin bize ulaştı', 'success'); };
+  const olmadi = e=>{ bitti = true; clearTimeout(warn); console.error(e); showNetWarn(false); if(cb.fail) cb.fail(e); else showToast('Sipariş iletilemedi: ' + e.message); };
+  // Bağlantı tam gönderirken koparsa sipariş ulaşmış ama yanıtı gelmemiş olabilir; ikinci deneme "zaten var" diye reddedilir. Önce gerçekten yok mu bakılır.
+  fbRef.child('orders').child(order.id).set(order).then(oldu, e=>orderExists(order.id).catch(()=>false).then(varMi=> varMi ? oldu() : olmadi(e)));
   return true;
+}
+/* ---- GİDEN KUTUSU: sunucu "aldım" diyene kadar sipariş telefonda bekler; sayfa kapanıp açılsa da kaybolmaz ---- */
+const OUT_KEY = 'rm_outbox_v1', OUT_MAX = 20*60000;
+function outbox(){ const o = depo.json(OUT_KEY); return o && typeof o==='object' && !Array.isArray(o) ? o : {}; }
+function outboxPut(order, c){ const o = outbox(); o[order.id] = { order, cart: JSON.parse(JSON.stringify(c||{})), at: Date.now() }; depo.koy(OUT_KEY, JSON.stringify(o)); }
+function outboxDel(id){ const o = outbox(); if(!o[id]) return; delete o[id]; if(Object.keys(o).length) depo.koy(OUT_KEY, JSON.stringify(o)); else depo.sil(OUT_KEY); }
+function orderArrived(id){ outboxDel(id); if(trackRefs[id] && !trackSt[id]) onOrderStatus(id, 'yeni'); }
+function orderFailed(id){                              // ulaşmadı: sipariş verilmiş gibi görünmesin, ürünler sepete dönsün
+  const k = outbox()[id]; outboxDel(id); dropMyOrder(id);
+  { const o = rateStore(); if(o.pending && o.pending.id===id){ delete o.pending; rateSave(o); } }
+  if(k && !cartCount()){ cart = k.cart || {}; sanitizeCart(); saveCart(); refreshAllControls(); }
+  if(document.getElementById('track-root')) closeModal();
+  updateDock();
+  showToast(cartCount() ? 'Siparişin bize ulaşmadı. Ürünlerin sepetinde duruyor, tekrar onayla.' : 'Siparişin bize ulaşmadı, lütfen tekrar ver.');
+}
+function flushOutbox(){                                // açılışta: önceki sayfadan gönderilememiş sipariş var mı?
+  if(!fbRef || view!=='menu') return;
+  Object.values(outbox()).forEach(k=>{ const o = k && k.order; if(!o || !o.id) return;
+    orderExists(o.id).then(varMi=>{
+      if(varMi) return orderArrived(o.id);
+      if(Date.now() - k.at > OUT_MAX || isOrderingClosed()) return orderFailed(o.id);
+      pushOrder(o, { ok:()=>{ orderArrived(o.id); notifyKitchen(o); showToast('Siparişin bize ulaştı', 'success'); }, fail:()=>orderFailed(o.id) });
+    }).catch(()=>{});
+  });
 }
 function showNetWarn(on){
   let el = document.getElementById('net-warn');
   if(!on){ if(el) el.remove(); return; }
   if(el) return;
   el = document.createElement('div'); el.id = 'net-warn'; el.setAttribute('role','alert');
-  el.innerHTML = '<b>⚠️ Siparişiniz henüz bize ulaşmadı</b><span>İnternet bağlantınız zayıf görünüyor. Lütfen bu sayfayı kapatmayın; bağlantı gelince sipariş otomatik gönderilecek.</span>';
+  el.innerHTML = '<b>Siparişin henüz bize ulaşmadı</b><span>İnternetin zayıf görünüyor. Bu sayfayı kapatma, bağlantı gelince siparişin kendiliğinden gönderilecek.</span>';
   document.body.appendChild(el);
 }
 /* Firebase siparişleri id anahtarlı nesne döndürür; her iki biçimi de güvenle okuyan yardımcı */
@@ -2718,7 +2758,7 @@ function passChangeModal(title, email, done){
   });
 }
 let audioCtx = null;
-let soundEnabled = localStorage.getItem('qrmenu_sound_v1') !== 'off';
+let soundEnabled = depo.al('qrmenu_sound_v1') !== 'off';
 let ordersListening = false;
 let ordersInitialDone = false;
 const freshOrderIds = new Set();
@@ -2782,7 +2822,7 @@ function updateWaitBadges(){
 let lastClosedKey = null;
 setInterval(()=>{
   updateWaitBadges();
-  const ago = document.getElementById('track-ago'); const a = getActiveOrder();
+  const ago = document.getElementById('track-ago'); const a = ago && getActiveOrder();
   if(ago && a) ago.textContent = waitText(a.createdAt);
   if(view==='menu' && dataLoaded){ updateHero(); try{ updateRateNudge(); }catch(e){} }
   if(dataLoaded){ const k = closedReason(); if(k!==lastClosedKey){ const first = lastClosedKey===null; lastClosedKey = k; if(!first && view==='menu') render(); } }
@@ -3389,7 +3429,7 @@ function ccCard(it, i){
 /* ---- HIZLI SİPARİŞ: bu telefondan verilen son siparişler tek dokunuşla tekrar sepete (stok ve fiyatlar güncel kontrol edilir) ---- */
 const HIST_KEY = 'rm_order_history';
 function loadHistory(){
-  try{ const h = JSON.parse(localStorage.getItem(HIST_KEY)||'[]'); if(Array.isArray(h) && h.length) return h; }catch(e){}
+  { const h = depo.json(HIST_KEY); if(Array.isArray(h) && h.length) return h; }
   try{ const v = JSON.parse(localStorage.getItem('rm_last_cart')||'null'); if(v && v.lines && Object.keys(v.lines).length) return [{ at: v.at, lines: v.lines }]; }catch(e){}
   return [];
 }
@@ -3397,7 +3437,7 @@ function saveLastOrder(c, total){
   try{
     const h = loadHistory().filter(x=>JSON.stringify(x.lines)!==JSON.stringify(c));   // aynı sepet tekrar eklenmez, en üste çıkar
     h.unshift({ at: Date.now(), lines: JSON.parse(JSON.stringify(c)), total: total||0 });
-    localStorage.setItem(HIST_KEY, JSON.stringify(h.slice(0, 10)));
+    depo.koy(HIST_KEY, JSON.stringify(h.slice(0, 10)));
   }catch(e){}
 }
 function updateRepeat(){ const box = document.getElementById('repeat'); if(box){ box.hidden = true; box.innerHTML = ''; } }   // ana sayfa kartı yerine alttaki "Hızlı Sipariş"
@@ -3493,8 +3533,8 @@ function updateDock(bump){
   const dock = document.getElementById('dock'); if(!dock) return;
   try{ updateRateNudge(); }catch(e){}
   updateRepeat();
-  const n = cartCount(), a = getActiveOrder(), H = loadHistory();
-  const hal = a ? {yeni:'Alındı', hazirlaniyor:'Hazırlanıyor', yolda:'Yolda', tamamlandi:'Tamamlandı', iptal:'İptal edildi', kayip:'Bulunamadı'}[trackStatus||'yeni'] : '';
+  const n = cartCount(), a = currentOrder(), H = loadHistory(), st = a ? orderStatus(a) : '';
+  const hal = a ? STATUS_SHORT[st] : '';
   dock.innerHTML = `
     <button type="button" class="dock-btn ${H.length?'has-order':''}" data-dock="quick">${ICONS.zap}<span>${H.length? 'Tekrarla' : 'Hızlı sipariş'}</span></button>
     <button type="button" class="dock-cart ${n?'has':''} ${bump?'bump':''}" data-dock="cart" aria-label="Sepet">
@@ -3502,7 +3542,7 @@ function updateDock(bump){
       <span class="dc-text">${n? `<strong>Sepete git</strong>` : `<strong>Sepetin boş</strong>`}</span>
       ${n? `<span class="dc-cta num">${fmtPrice(cartTotal())}</span>`:''}
     </button>
-    <button type="button" class="dock-btn ${a?'has-order':''}" data-dock="track" aria-label="Siparişim${hal? ', ' + hal : ''}">${ICONS.receipt}${a?`<i class="dock-dot s-${trackStatus||'yeni'}"></i>`:''}<span>${hal || 'Siparişim'}</span></button>`;
+    <button type="button" class="dock-btn ${a?'has-order':''}" data-dock="track" aria-label="Siparişim${hal? ', ' + hal : ''}">${ICONS.receipt}${a?`<i class="dock-dot s-${st}"></i>`:''}<span>${hal || 'Siparişim'}</span></button>`;
 }
 
 function addToCart(itemId){
@@ -4382,7 +4422,7 @@ function localNotify(title, body, tag, url){
   if(swReg && swReg.showNotification) swReg.showNotification(title, opts).catch(()=>{});
   else { try{ new Notification(title, opts); }catch(e){} }
 }
-window.addEventListener('hashchange', ()=>{ if(!dataLoaded) return; if(location.hash==='#mutfak' && view!=='admin') openAdminLogin(); else if(/^#kurye/i.test(location.hash) && view!=='courier') openCourier(); });
+window.addEventListener('hashchange', ()=>{ if(!dataLoaded) return; if(location.hash==='#mutfak' && view!=='admin') openAdminLogin(); else if(/^#kurye/i.test(location.hash) && view!=='courier') openCourier(); else if(trackLinkId() && view==='menu') openTrackLink(); });
 
 /* ============================= TELEFON ============================= */
 function normPhone(v){
@@ -4731,25 +4771,31 @@ async function sendOrder(){
     kvkk: { ok: true, at: new Date().toISOString(), v: KVKK_VER },
     status: 'yeni'
   };
-  if(!pushOrder(order)){ if(btn){ btn.disabled = false; delete btn.dataset.sending; } return; }   // bağlantı yoksa sepet korunur
+  outboxPut(order, cart);
+  let ulasti; const cevap = new Promise(res=>{ ulasti = res; });
+  if(!pushOrder(order, { ok:()=>{ orderArrived(order.id); ulasti('ok'); }, fail:()=>{ orderFailed(order.id); ulasti('fail'); } })){ outboxDel(order.id); if(btn){ btn.disabled = false; delete btn.dataset.sending; } return; }   // bağlantı yoksa sepet korunur
   if(coupon){                                                        // bu telefon için kupon kullanıldı olarak işaretlenir
     fbRef.child('couponUses').child(coupon.code).child(phoneKey(phone, coupon.code)).set({ at: order.createdAt, orderId: order.id }).catch(()=>{});
     appliedCoupon = null; watchCoupon('');
   }
-  notifyKitchen(order);                                              // mutfak telefonuna (ntfy) sesli bildirim
+  const zil = notifyKitchen(order);                                  // mutfak telefonuna (ntfy) sesli bildirim
+  Promise.all([cevap, zil]).then(([c, ok])=>{ if(c==='ok' && !ok) notifyKitchen(order); }).catch(()=>{});   // internet yokken gidemediyse sipariş ulaşınca bir kez daha
   askNotifyPermission();                                             // sipariş durumu değişince bu telefona haber verebilmek için
 
   saveCustomer({name, address, phone, pay: payment}); cartDraft = {};
   setRatePending({ id: order.id, createdAt: order.createdAt, n: order.items.reduce((t,li)=>t+(Number(li.qty)||1),0) });
   try{ updateHero(); }catch(e){}   // bilgi kartındaki "Teslimat" güncellensin
-  setActiveOrder({ id:order.id, createdAt:order.createdAt, items:order.items, total, address, customerName:name, payment, ...(coupon? { subtotal, discount, couponCode: coupon.code } : {}) });
+  addMyOrder({ id:order.id, createdAt:order.createdAt, items:order.items, total, address, customerName:name, payment, ...(coupon? { subtotal, discount, couponCode: coupon.code } : {}) });
   saveLastOrder(cart, total);                       // "Hızlı Sipariş" geçmişi (yalnızca bu telefonda)
   cart = {}; saveCart();
-  refreshAllControls(); updateDock();
-  showToast('Siparişiniz Mutfak Paneline İletildi!', 'success');
-  trackStatus = 'yeni';
-  startTracking();
-  openTracking();
+  refreshAllControls();
+  trackSel = order.id;
+  startTracking(); updateDock();
+  if(btn) btn.firstElementChild.textContent = 'Gönderiliyor';
+  const c = await Promise.race([cevap, new Promise(r=>setTimeout(r, 2500))]);   // sunucu "aldım" demeden "ulaştı" yazılmaz
+  if(c==='fail') return;
+  if(c==='ok') showToast('Siparişin mutfağımıza ulaştı', 'success');
+  openTracking(order.id);
 }
 
 
@@ -4784,8 +4830,8 @@ function rateEligible(ignoreAge){
   if((o.done||{})[p.id] || (o.skip||{})[p.id]) return null;
   const age = Date.now() - new Date(p.createdAt).getTime();
   if(age > 3*24*3600*1000) return null;                               // 3 günden eski sipariş sorulmaz
-  const delivered = getActiveOrder() && getActiveOrder().id===p.id ? trackStatus==='tamamlandi' : false;
-  const cancelled = getActiveOrder() && getActiveOrder().id===p.id && (trackStatus==='iptal' || trackStatus==='kayip');
+  const po = myOrders().find(o=>o.id===p.id), ps = po ? orderStatus(po) : '';
+  const delivered = ps==='tamamlandi', cancelled = ps==='iptal' || ps==='kayip' || ps==='gonderiliyor';
   if(cancelled) return null;
   if(!ignoreAge && !delivered && age < 40*60*1000) return null;      // teslim edilmeden / 40 dk dolmadan sorma
   return p;
@@ -4977,75 +5023,151 @@ function renderAdminReviews(root){
 }
 
 /* ============================= CANLI SİPARİŞ TAKİBİ (MÜŞTERİ) =============================
-   Firebase: qrmenu_data/orders/{orderId}/status yolunu canlı dinler.
-   Sayfa yenilense de sipariş bu cihazda hatırlanır. */
-const ACTIVE_KEY = 'qrmenu_active_order_v1';
+   Firebase: qrmenu_data/orders/{orderId}/status yolunu canlı dinler (yalnızca durum okunur, başka bilgi okunmaz).
+   Bu tarayıcıdan verilen siparişler MY_KEY'de durur: birden çok açık sipariş aynı anda izlenir, biten sipariş 7 gün görünür.
+   Tarayıcı kaydı sekmeler / uygulamalar arasında taşınmaz (gizli sekme, Instagram içi, başka telefon). Bunun için #siparis=<id> takip linki var. */
+const ACTIVE_KEY = 'qrmenu_active_order_v1';           // eski sürümün tek sipariş kaydı (okunur, geri dönüş için yazılmaya devam eder)
+const MY_KEY = 'rm_orders_v2', GUN = 24*3600*1000;
 const STATUS_META = {
-  yeni:         { step:0, title:'Siparişiniz alındı',  text:'Siparişiniz mutfağımıza ulaştı. Birazdan hazırlanmaya başlayacak.', icon:'bell' },
-  hazirlaniyor: { step:1, title:'Hazırlanıyor',        text:'Şefimiz siparişinizi özenle hazırlıyor.', icon:'pan' },
-  yolda:        { step:2, title:'Siparişiniz yolda!',  text:'Kuryemiz siparişinizi teslim etmek üzere yola çıktı. Sıcak ve taze olarak geliyor.', icon:'motor' },
-  tamamlandi:   { step:3, title:'Siparişiniz hazır!',  text:'Siparişiniz tamamlandı. Afiyet olsun!', icon:'check' },
-  iptal:        { step:-1, title:'Sipariş iptal edildi', text:'Siparişiniz iptal edildi. Bilgi için işletmeyle iletişime geçebilirsiniz.', icon:'close' },
-  kayip:        { step:-1, title:'Sipariş bulunamadı', text:'Bu sipariş artık sistemde görünmüyor.', icon:'close' },
+  gonderiliyor: { step:-1, title:'Siparişin gönderiliyor', text:'İnternetin yavaş görünüyor. Bu sayfayı kapatma, bağlantı gelince siparişin kendiliğinden bize ulaşacak.', icon:'bell' },
+  yeni:         { step:0, title:'Siparişin alındı',   text:'Siparişin mutfağımıza ulaştı, birazdan hazırlamaya başlıyoruz.', icon:'bell' },
+  hazirlaniyor: { step:1, title:'Hazırlanıyor',       text:'Mutfağımız siparişini özenle hazırlıyor.', icon:'pan' },
+  yolda:        { step:2, title:'Siparişin yolda!',   text:'Kuryemiz yola çıktı, sıcak sıcak geliyor.', icon:'motor' },
+  tamamlandi:   { step:3, title:'Siparişin tamamlandı', text:'Afiyet olsun!', icon:'check' },
+  iptal:        { step:-1, title:'Sipariş iptal edildi', text:'Siparişin iptal edildi. Nedenini öğrenmek için bizi arayabilirsin.', icon:'close' },
+  kayip:        { step:-1, title:'Sipariş bulunamadı', text:'Bu sipariş artık sistemimizde görünmüyor. Bir yanlışlık varsa bizi ara.', icon:'close' },
 };
+const STATUS_SHORT = { gonderiliyor:'Gönderiliyor', yeni:'Alındı', hazirlaniyor:'Hazırlanıyor', yolda:'Yolda', tamamlandi:'Tamamlandı', iptal:'İptal edildi', kayip:'Bulunamadı' };
 const STEP_LABELS = ['Sipariş Alındı','Hazırlanıyor','Yolda','Tamamlandı'];
 const LAST_STEP = STEP_LABELS.length - 1;   // 3 → tamamlandı = %100
-let trackRef = null, trackStatus = null;
+let trackRefs = {}, trackSt = {}, trackSel = '';       // id → dinleyici, id → durum, pencerede seçili sipariş
 
-function getActiveOrder(){ try{ return JSON.parse(localStorage.getItem(ACTIVE_KEY)) || null; }catch(e){ return null; } }
-function setActiveOrder(o){ try{ if(o) localStorage.setItem(ACTIVE_KEY, JSON.stringify(o)); else localStorage.removeItem(ACTIVE_KEY); }catch(e){} }
+function orderCode(id){ return String(id).slice(-5).toUpperCase(); }
+function orderAge(o){ return Date.now() - new Date(o.createdAt).getTime(); }
 function isFinal(s){ return s==='tamamlandi' || s==='iptal' || s==='kayip'; }
+function myOrders(){                                   // en yeni en üstte
+  let l = depo.json(MY_KEY); if(!Array.isArray(l)) l = [];
+  const eski = depo.json(ACTIVE_KEY); if(eski && eski.id && !l.some(o=>o && o.id===eski.id)) l = [eski, ...l];
+  return l.filter(o=>o && o.id && !(orderAge(o) > 7*GUN)).sort((x,y)=>String(y.createdAt).localeCompare(String(x.createdAt)));
+}
+function saveMyOrders(l){
+  depo.koy(MY_KEY, JSON.stringify(l.slice(0, 10)));
+  const a = l.find(o=>!o.kapali); if(a) depo.koy(ACTIVE_KEY, JSON.stringify(a)); else depo.sil(ACTIVE_KEY);
+}
+function addMyOrder(o){ saveMyOrders([o, ...myOrders().filter(x=>x.id!==o.id)]); }
+function patchMyOrder(id, p){ const l = myOrders(), o = l.find(x=>x.id===id); if(o){ Object.assign(o, p); saveMyOrders(l); } }
+function dropMyOrder(id){ if(trackRefs[id]){ trackRefs[id].off(); delete trackRefs[id]; } delete trackSt[id]; if(trackSel===id) trackSel = '';
+  if((depo.json(ACTIVE_KEY)||{}).id===id) depo.sil(ACTIVE_KEY); saveMyOrders(myOrders().filter(x=>x.id!==id)); }
+function openOrders(){ return myOrders().filter(o=>!o.kapali); }
+function orderStatus(o){ return outbox()[o.id] ? 'gonderiliyor' : (trackSt[o.id] || (STATUS_META[o.st] ? o.st : 'yeni')); }
+function currentOrder(){ const l = openOrders(); return l.find(o=>!isFinal(orderStatus(o))) || l[0] || null; }   // alt çubuk: önce süren sipariş
+function getActiveOrder(){ return (trackSel && myOrders().find(o=>o.id===trackSel)) || currentOrder(); }          // pencere: seçilen sipariş
 
 function startTracking(){
-  const a = getActiveOrder(); if(!a || !fbRef) return;
-  if(trackRef) trackRef.off();
-  let first = true;
-  trackRef = fbRef.child('orders').child(a.id).child('status');
-  trackRef.on('value', snap=>{
-    const s = snap.val() || 'kayip';
-    const prev = trackStatus;
-    trackStatus = STATUS_META[s] ? s : 'yeni';
-    // eski, bitmiş siparişleri (6 saatten eski) sessizce kapat
-    if(first && isFinal(trackStatus) && (Date.now() - new Date(a.createdAt).getTime()) > 6*3600*1000){ first=false; stopTracking(); return; }
-    first = false;
-    if(prev && prev!==trackStatus){
-      if(navigator.vibrate) navigator.vibrate([120,60,120]);
-      const label = {hazirlaniyor:'👨‍🍳 Siparişiniz hazırlanıyor', yolda:'🛵 Siparişiniz yolda! Kuryemiz yola çıktı.', tamamlandi:'✅ Siparişiniz hazır, afiyet olsun!', iptal:'Siparişiniz iptal edildi'}[trackStatus];
-      if(label && !document.getElementById('track-root')) showToast(label, trackStatus==='iptal'?'':'success');
-      if(label && document.hidden) localNotify('Emkey Eats · Sipariş Takibi', label, 'track', location.origin + location.pathname);
-    }
-    renderTrack(); updateDock();
-  }, ()=>{});
+  if(!fbRef) return;
+  const izle = openOrders();
+  Object.keys(trackRefs).forEach(id=>{ if(!izle.some(o=>o.id===id)){ trackRefs[id].off(); delete trackRefs[id]; } });
+  izle.forEach(o=>{
+    if(trackRefs[o.id]) return;
+    const ref = trackRefs[o.id] = fbRef.child('orders').child(o.id).child('status');
+    ref.on('value', snap=>onOrderStatus(o.id, snap.val()), ()=>{ if(trackRefs[o.id]===ref){ delete trackRefs[o.id]; setTimeout(startTracking, 8000); } });   // okunamazsa tekrar dene
+  });
 }
-function stopTracking(){
-  if(trackRef) trackRef.off();
-  trackRef = null; trackStatus = null; setActiveOrder(null); updateDock();
+function onOrderStatus(id, v){
+  const o = myOrders().find(x=>x.id===id); if(!o) return;
+  const prev = trackSt[id], s = !v ? 'kayip' : STATUS_META[v] ? v : 'yeni', ilk = prev===undefined;
+  if(outbox()[id]){ if(v && v!=='yeni') outboxDel(id); else { renderTrack(); updateDock(); return; } }   // sunucu henüz "aldım" demedi
+  trackSt[id] = s; if(o.st!==s) patchMyOrder(id, { st:s });
+  // bitmiş ve 6 saatten eski, ya da 1 günden eski sipariş alt çubukta kalmasın (Siparişim'de son siparişlerde durur)
+  if(ilk && trackSel!==id && ((isFinal(s) && orderAge(o) > 6*3600*1000) || orderAge(o) > GUN)){ closeOrder(id); return; }
+  if(prev && prev!==s){
+    if(navigator.vibrate) navigator.vibrate([120,60,120]);
+    const label = {hazirlaniyor:'Siparişin hazırlanıyor', yolda:'Siparişin yolda, kuryemiz çıktı', tamamlandi:'Siparişin tamamlandı, afiyet olsun!', iptal:'Siparişin iptal edildi'}[s];
+    if(label && !document.getElementById('track-root')) showToast(label, s==='iptal'?'':'success');
+    if(label && document.hidden) localNotify('Emkey Eats · Sipariş Takibi', label, 'track', location.origin + location.pathname);
+  }
+  renderTrack(); updateDock();
 }
-function openTracking(){
-  if(!getActiveOrder()){ showToast('Henüz aktif bir siparişiniz yok'); return; }
+function closeOrder(id){ patchMyOrder(id, { kapali:1 }); if(trackRefs[id]){ trackRefs[id].off(); delete trackRefs[id]; } if(trackSel===id) trackSel = ''; updateDock(); }
+/* Aynı site başka sekmede de açıksa ya da sayfa geri tuşuyla dönülünce eski hâliyle kalmasın */
+function syncFromStore(){
+  if(!dataLoaded || view!=='menu') return;
+  if(!(manual && manual.building)){ cart = loadCart(); refreshAllControls(); renderCartLines(); }
+  startTracking(); renderTrack(); updateDock();
+}
+window.addEventListener('storage', e=>{ if(!e.key || ['qrmenu_cart_v1', MY_KEY, ACTIVE_KEY, OUT_KEY].includes(e.key)) syncFromStore(); });
+window.addEventListener('pageshow', e=>{ if(e.persisted) syncFromStore(); });
+
+/* ---- TAKİP LİNKİ: emkeyeats.com/#siparis=<sipariş no> — yalnızca siparişin durumunu gösterir ---- */
+function trackUrl(id){ return SITE_URL + '/#siparis=' + id; }
+function trackLinkId(){ const m = location.hash.match(/^#siparis=(ord_[a-z0-9]{9,24})$/i); return m ? m[1] : ''; }
+function openTrackLink(){
+  const id = trackLinkId(); if(!id) return;
+  try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
+  if(myOrders().some(o=>o.id===id)){ openTracking(id); return; }
+  if(!fbRef) return;
+  fbRef.child('orders').child(id).child('status').once('value').then(snap=>{
+    if(!snap.val()){ openNoOrder('Bu linkteki sipariş bulunamadı'); return; }
+    const t = parseInt(id.slice(4, 12), 36), ok = t > 1.6e12 && t <= Date.now() + 6e5;   // sipariş saati numaranın içinde
+    addMyOrder({ id, createdAt: new Date(ok ? t : Date.now()).toISOString(), items: [], link: 1, st: snap.val() });
+    trackSel = id; startTracking(); openTracking(id);
+  }).catch(()=>showToast('Sipariş durumu şu an okunamadı, biraz sonra tekrar dene'));
+}
+function shareTrackLink(id){
+  const url = trackUrl(id), kopya = ()=>copyText(url).then(ok=>showToast(ok ? 'Takip linki kopyalandı' : 'Kopyalanamadı, tekrar dene', ok ? 'success' : ''));
+  if(navigator.share) navigator.share({ title:'Emkey Eats siparişim', url }).catch(e=>{ if(!e || e.name!=='AbortError') kopya(); });
+  else kopya();
+}
+function trackWaHref(o){ return 'https://wa.me/90' + normPhone(o.phone).slice(1) + '?text=' + encodeURIComponent('Merhaba, Emkey Eats siparişinin durumunu buradan takip edebilirsin: ' + trackUrl(o.id)); }
+const SHOP_TEL = '05368145397';                        // el ilanı ve Instagram'daki sipariş telefonu
+function shopPhone(){ const v = state.settings.whatsappNumber; return validPhone(v) ? normPhone(v) : SHOP_TEL; }
+
+/* Bu tarayıcıda açık sipariş yok: "siparişin yok" demek yerine nedenini ve çıkış yolunu söyler */
+function openNoOrder(baslik){
+  const son = myOrders().slice(0, 3);
+  openModal('Siparişim', `<div class="no-order"><div class="no-ico">${ICONS.receipt}</div>
+      <h2>${escapeHtml(baslik || 'Burada açık sipariş görünmüyor')}</h2>
+      <p>Siparişler yalnızca verildikleri tarayıcıda görünür. Gizli sekmeden, Instagram'ın içinden, başka bir telefondan ya da bizi arayarak sipariş verdiysen burada çıkmaz.</p>
+      <p><b>Bu, siparişin bize ulaşmadığı anlamına gelmez.</b> Emin olmak için ara, hemen bakalım.</p>
+      ${son.length ? `<div class="no-list"><h4>Son siparişlerin</h4>${son.map(o=>`<button type="button" data-no-open="${escapeHtml(o.id)}"><span>${escapeHtml(toList(o.items).map(li=>li.qty + '× ' + li.name).join(', ') || 'Sipariş #' + orderCode(o.id))}<small>${escapeHtml(fmtDateTime(o.createdAt))}</small></span><b>${STATUS_SHORT[orderStatus(o)]}</b></button>`).join('')}</div>` : ''}
+    </div>`, `<div class="track-actions no-acts"><a class="btn btn-primary btn-block" href="${telHref(shopPhone())}">Bizi ara: ${fmtPhone(shopPhone())}</a><button type="button" class="btn btn-block" id="no-menu" style="min-height:50px;">Menüye Dön</button></div>`);
+  document.getElementById('no-menu').addEventListener('click', ()=>closeModal());
+  document.querySelectorAll('[data-no-open]').forEach(b=>b.addEventListener('click', ()=>openTracking(b.dataset.noOpen)));
+}
+function openTracking(id){
+  trackSel = typeof id==='string' ? id : '';
+  if(!getActiveOrder()){ openNoOrder(); return; }
+  startTracking();
   openModal('Sipariş Takibi', '<div id="track-root"></div>', '');
+  modalOnClose = ()=>{ if(!document.getElementById('track-root')) trackSel = ''; };
   const root = document.getElementById('track-root');
   root.addEventListener('click', e=>{
     const t = e.target.closest('[data-track]'); if(!t) return;
-    if(t.dataset.track==='rate'){ openRateSheet(0); return; }
-    if(t.dataset.track==='iban'){ const a = getActiveOrder(); trackIbanOpen = a && trackIbanOpen!==a.id ? a.id : ''; renderTrack(); return; }
-    if(t.dataset.track==='new'){ stopTracking(); closeModal(); window.scrollTo({top:0, behavior:'smooth'}); }
+    const k = t.dataset.track, a = getActiveOrder();
+    if(k==='rate'){ openRateSheet(0); return; }
+    if(k==='iban'){ trackIbanOpen = a && trackIbanOpen!==a.id ? a.id : ''; renderTrack(); return; }
+    if(k==='sec'){ trackSel = t.dataset.id; renderTrack(); return; }
+    if(k==='link'){ if(a) shareTrackLink(a.id); return; }
+    if(k==='new'){ if(a) closeOrder(a.id); closeModal(); window.scrollTo({top:0, behavior:'smooth'}); }
     else closeModal();
   });
   renderTrack();
+  const o = getActiveOrder();                          // izlenmeyen eski sipariş: son durumu bir kez sor
+  if(fbRef && o && !trackRefs[o.id]) fbRef.child('orders').child(o.id).child('status').once('value').then(x=>{ const v = x.val(); if(v && STATUS_META[v]){ trackSt[o.id] = v; patchMyOrder(o.id, { st:v }); renderTrack(); } }).catch(()=>{});
 }
 function renderTrack(){
   const root = document.getElementById('track-root'); if(!root) return;
   const a = getActiveOrder(); if(!a){ closeModal(); return; }
-  const key = trackStatus || 'yeni', m = STATUS_META[key], final = isFinal(key);
-  const code = String(a.id).slice(-5).toUpperCase();
+  const key = orderStatus(a), m = STATUS_META[key], final = isFinal(key), acik = openOrders(), items = toList(a.items);
+  const code = orderCode(a.id);
   root.innerHTML = `
     <div class="track state-${key}">
+      ${acik.length>1? `<div class="track-list" role="group" aria-label="Açık siparişlerin">${acik.map(o=>`<button type="button" class="${o.id===a.id?'on':''}" data-track="sec" data-id="${escapeHtml(o.id)}"><b>#${escapeHtml(orderCode(o.id))}</b> ${STATUS_SHORT[orderStatus(o)]}</button>`).join('')}</div>` : ''}
       <div class="track-visual"><div class="tv-ring"></div><div class="tv-icon">${ICONS[m.icon]}</div></div>
       <h2 class="track-title">${m.title}</h2>
       <p class="track-text">${m.text}</p>
       <div class="track-meta">
-        <span class="live-dot ${final?'off':''}">${final?'Takip tamamlandı':'Canlı takip'}</span>
+        <span class="live-dot ${final?'off':''}">${final?'Takip tamamlandı':key==='gonderiliyor'?'Gönderiliyor':'Canlı takip'}</span>
         <span class="code">#${escapeHtml(code)}</span>
         <span id="track-ago">${waitText(a.createdAt)}</span>
       </div>
@@ -5054,17 +5176,19 @@ function renderTrack(){
           return `<li class="${done?'done':''} ${active?'active':''}"><span class="st-dot">${done? ICONS.check : i+1}</span><span>${t}</span></li>`; }).join('')}
       </ol>` : '<div style="height:18px"></div>'}
       ${trackPayHtml(a, key)}
-      <div class="track-card">
-        ${toList(a.items).map(li=>`<div class="tc-row"><span>${li.qty}× ${escapeHtml(li.name)}</span><span class="num">${fmtPrice(li.price*li.qty)}</span></div>${li.options? `<div class="tc-opts">${escapeHtml(optsLine(li.options))}</div>`:''}${li.bundle? `<div class="tc-opts">${toList(li.bundle).map(pp=>'↳ '+escapeHtml(pp.name)+(pp.options? ' · '+escapeHtml(optsText(pp.options)) : '')+(pp.customName? ' · 👤 '+escapeHtml(pp.customName) : '')).join('<br>')}</div>`:''}${li.customName? `<div class="tc-boxname">👤 İsim: ${escapeHtml(li.customName)}</div>`:''}`).join('')}
+      ${items.length? `<div class="track-card">
+        ${items.map(li=>`<div class="tc-row"><span>${li.qty}× ${escapeHtml(li.name)}</span><span class="num">${fmtPrice(li.price*li.qty)}</span></div>${li.options? `<div class="tc-opts">${escapeHtml(optsLine(li.options))}</div>`:''}${li.bundle? `<div class="tc-opts">${toList(li.bundle).map(pp=>'↳ '+escapeHtml(pp.name)+(pp.options? ' · '+escapeHtml(optsText(pp.options)) : '')+(pp.customName? ' · 👤 '+escapeHtml(pp.customName) : '')).join('<br>')}</div>`:''}${li.customName? `<div class="tc-boxname">👤 İsim: ${escapeHtml(li.customName)}</div>`:''}`).join('')}
         ${a.discount? `<div class="tc-row"><span>Ara toplam</span><span class="num">${fmtPrice(a.subtotal)}</span></div>
         <div class="tc-row disc"><span>İndirim (${escapeHtml(a.couponCode||'')})</span><span class="num">−${fmtPrice(a.discount)}</span></div>`:''}
         <div class="tc-row total"><span>Toplam</span><span class="num">${fmtPrice(a.total)}</span></div>
         ${a.address? `<div class="tc-addr">${ICONS.pin}<span>${escapeHtml(a.address)}</span></div>`:''}
-      </div>
+      </div>` : `<p class="track-not">Sipariş içeriği ve adres gizlilik için yalnızca siparişin verildiği tarayıcıda görünür.</p>`}
       <div class="track-actions">
         ${key==='tamamlandi' && rateEligible(true)? `<button type="button" class="btn btn-primary btn-block rate-cta" data-track="rate" style="min-height:50px;margin-bottom:10px;">⭐ Siparişini Değerlendir</button>`:''}
         ${final? `<button type="button" class="btn ${key==='tamamlandi' && rateEligible(true)?'':'btn-primary'} btn-block" data-track="new" style="min-height:50px;">Yeni Sipariş Ver</button>`
                : `<button type="button" class="btn btn-block" data-track="close" style="min-height:50px;">Menüye Dön</button>`}
+        ${key==='iptal' || key==='kayip' ? `<a class="btn btn-block track-ara" href="${telHref(shopPhone())}">Bizi ara: ${fmtPhone(shopPhone())}</a>` : ''}
+        ${!final && key!=='gonderiliyor' ? `<button type="button" class="more-btn track-link" data-track="link">Takip linkini kaydet</button><p class="track-not">Bu sekme kapanırsa siparişinin durumunu linkten görürsün. Linkte adın, telefonun ve adresin yok.</p>` : ''}
       </div>
     </div>`;
 }
@@ -5890,7 +6014,7 @@ function ibanBoxHtml(o){
 /* Sipariş Takibi'nde ödeme: IBAN siparişinde hesap bilgisi hemen durumun altında, diğerlerinde tek dokunuşla açılır */
 let trackIbanOpen = '';      // müşterinin IBAN'ı açtığı sipariş (durum değişip ekran yenilenince kapanmasın)
 function trackPayHtml(a, key){
-  if(key==='iptal' || key==='kayip') return '';                       // iptal siparişte ödeme istenmez
+  if(key==='iptal' || key==='kayip' || key==='gonderiliyor' || a.link) return '';   // iptal, ulaşmamış ya da linkten açılan siparişte ödeme istenmez
   const head = key==='tamamlandi' ? 'Henüz ödemediyseniz bu hesaba yapabilirsiniz' : '', pk = payKey(a);
   if(pk==='iban') return `<div class="track-pay">${ibanBoxHtml({ head, total:a.total })}</div>`;
   const open = trackIbanOpen===a.id;
@@ -6319,7 +6443,7 @@ function renderAdminOrders(root){
           ${/^fail/.test(String(o.ntfy||''))? `<div><span class="adm-tag" style="background:#FDECEA;color:#B3261E;border-color:#F3B8B2;">🔕 Telefon bildirimi gönderilemedi — ${escapeHtml(ntfyWhy(o.ntfy))}</span></div>`:''}
           ${o.source==='manuel'? `<div><span class="src-tag">${o.orderType==='dukkan'? '🏪 DÜKKAN / GEL-AL' : '📞 TELEFON SİPARİŞİ'} · MANUEL</span></div>`:''}
           <div class="hint">${fmtDateTime(o.createdAt)}${o.customerName?' · '+escapeHtml(o.customerName):''}${o.address ? ' · Adres: ' + escapeHtml(o.address) : ''}${o.note?' · Not: '+escapeHtml(o.note):''}</div>
-          ${(o.phone || o.address || hasGeo(o))? `<div class="ord-contact">${o.phone? `<a class="tel-link" href="${escapeHtml(telHref(o.phone))}" title="Müşteriyi ara">📞 ${escapeHtml(fmtPhone(o.phone))}</a>`:''}${(o.address || hasGeo(o))? `<button type="button" class="tel-link map-link" data-order-map="${o.id}" title="Haritada aç / Yol tarifi">${ICONS.pin}<span>Yol Tarifi</span>${hasGeo(o)? '<i class="map-pin-dot" title="Müşteri konumu var"></i>':''}</button>`:''}</div>`:''}
+          ${(o.phone || o.address || hasGeo(o))? `<div class="ord-contact">${o.phone? `<a class="tel-link" href="${escapeHtml(telHref(o.phone))}" title="Müşteriyi ara">📞 ${escapeHtml(fmtPhone(o.phone))}</a>`:''}${(o.address || hasGeo(o))? `<button type="button" class="tel-link map-link" data-order-map="${o.id}" title="Haritada aç / Yol tarifi">${ICONS.pin}<span>Yol Tarifi</span>${hasGeo(o)? '<i class="map-pin-dot" title="Müşteri konumu var"></i>':''}</button>`:''}${isWaiting(o) && validPhone(o.phone)? `<a class="tel-link" href="${escapeHtml(trackWaHref(o))}" target="_blank" rel="noopener" title="Müşteriye takip linkini WhatsApp'tan gönder">🔗 Takip linki</a>`:''}</div>`:''}
           <div class="num" style="margin-top:4px;">${fmtMoney(o.total, state.settings.currency)}${isWaiting(o)? `<span class="wait-badge ${waitClass(o.createdAt)}" data-since="${o.createdAt}">⏱ ${waitText(o.createdAt)}</span>`:''}</div>
           ${o.coupon? `<div class="adm-coupon">🎟️ ${escapeHtml(o.coupon.code||'')} · −${fmtPrice(o.discount||0)}${o.subtotal? ` <span style="font-weight:600;opacity:.8;">(ara toplam ${fmtPrice(o.subtotal)})</span>`:''}</div>`:''}
         </div>
