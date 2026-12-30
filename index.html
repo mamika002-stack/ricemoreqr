@@ -2162,7 +2162,10 @@ body.aydin{ --dalga:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000
 .am-ic{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:18px 20px 22px;font-size:15.5px;line-height:1.6;} .am-ic p{margin:0 0 10px;}
 .aydin .am-ic h4{margin:22px 0 8px;font-family:var(--font-body)!important;font-size:16px;font-weight:800;line-height:1.35;color:var(--murekkep);}
 .am-ic a{color:var(--yesil);font-weight:600;text-underline-offset:3px;overflow-wrap:anywhere;} .am-tarih{margin-top:20px!important;font-size:13px;color:var(--soluk);}
-.am-alt{padding:12px 20px calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--cizgi);background:#FFFFFF;} .aydin .am-alt .btn{min-height:54px;}
+.am-alt{padding:12px 20px calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--cizgi);background:#FFFFFF;} .aydin .kvkk-kart{padding:8px 15px;border-radius:18px;background:#FFFFFF;box-shadow:0 1px 0 var(--cizgi),0 8px 20px -16px rgba(70,50,10,.4);} .aydin .kvkk-kart .kvkk-field{margin:0!important;padding:8px 0;border:0;border-radius:0;background:none;box-shadow:none;}
+.aydin .kvkk-kart .kvkk-field + .kvkk-field{border-top:1.5px dashed var(--kesik);} .aydin .kvkk-kart .kvkk-chk{min-height:36px;} .aydin .kvkk-kart .kvkk-field.invalid{background:none;box-shadow:none;} .aydin .kvkk-kart .kvkk-field.invalid .kvkk-box{border-color:var(--danger);} .kvkk-kart .alan-hata{margin:2px 0 4px 35px;} .am-ic .kvkk-link{display:inline;font-size:inherit;}
+.aydin .foot-links{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;} .aydin .c-foot .foot-links .foot-link{margin:2px 0 0;}
+.aydin .am-alt .btn{min-height:54px;}
 /* --- açılıştaki kampanya penceresi --- */
 .aydin .dialog.campaign{background:#FFFFFF!important;border:0;box-shadow:0 -10px 40px -20px rgba(60,45,10,.35)!important;} .aydin .dialog.campaign .dialog-head{border-bottom:0!important;} .aydin .dialog.campaign .dialog-head h3{opacity:0;} .aydin .dialog.campaign .dialog-body{padding-top:0!important;}
 .cp-foto{width:min(52vw,196px);height:min(52vw,196px);margin:-28px auto 16px;border:6px solid var(--yesil-2);border-radius:50%;overflow:hidden;background:#FAF1E6;box-sizing:border-box;} .cp-foto img{display:block;width:122%;max-width:none;height:122%;margin:-1% 0 0 -11%;object-fit:cover;}
@@ -3152,7 +3155,7 @@ function renderCustomerMenu(root){
         </div>
         <section class="daily" id="daily" aria-label="Menüler" hidden></section>
         <main id="menu-list"></main>
-        <footer class="c-foot"><b>${escapeHtml(brandName())}</b> · ${escapeHtml(brandTagline())}<button type="button" class="foot-link" data-aydinlatma>Kişisel veriler ve KVKK</button><small>Görseller temsilidir.</small></footer>
+        <footer class="c-foot"><b>${escapeHtml(brandName())}</b> · ${escapeHtml(brandTagline())}<span class="foot-links"><button type="button" class="foot-link" data-metin="aydinlatma">Aydınlatma metni</button><button type="button" class="foot-link" data-metin="kvkk">KVKK politikası</button></span><small>Görseller temsilidir.</small></footer>
       </div>
       <nav class="dock glass" id="dock" aria-label="Alt menü"></nav>`;
     const input = root.querySelector('#search-input');
@@ -4683,10 +4686,13 @@ function openCartModal(){
         <div class="disc" id="cart-disc-row" hidden><span id="cart-disc-label">İndirim</span><span class="num" id="cart-disc"></span></div>
         <div class="total"><span>Toplam</span><span class="num" id="cart-total"></span></div>
       </div></div>
-    <div class="field kvkk-field" id="kvkk-field">
-      <label class="kvkk-chk"><input type="checkbox" id="cart-kvkk"><span class="kvkk-box" aria-hidden="true"></span>
-        <span><button type="button" class="kvkk-link" id="kvkk-open">KVKK aydınlatma metnini</button> okudum.</span></label>
-      <p class="alan-hata">Siparişi onaylamak için bu kutuyu işaretle.</p>
+    <div class="kvkk-kart">
+      <div class="field kvkk-field" id="kvkk-field"><label class="kvkk-chk"><input type="checkbox" id="cart-kvkk"><span class="kvkk-box" aria-hidden="true"></span>
+        <span><button type="button" class="kvkk-link" data-metin="kvkk">KVKK politikasını</button> okudum.</span></label>
+        <p class="alan-hata">Siparişi onaylamak için bu kutuyu işaretle.</p></div>
+      <div class="field kvkk-field" id="aydin-field"><label class="kvkk-chk"><input type="checkbox" id="cart-aydin"><span class="kvkk-box" aria-hidden="true"></span>
+        <span><button type="button" class="kvkk-link" data-metin="aydinlatma">Aydınlatma metnini</button> okudum.</span></label>
+        <p class="alan-hata">Siparişi onaylamak için bu kutuyu işaretle.</p></div>
     </div>`;
   const foot = `<div class="send-wrap"><div id="cart-closed" role="alert"></div><div class="pay-son" id="pay-son" hidden><span>Ödeme: <b></b></span><button type="button" id="pay-son-btn">Değiştir</button></div><button type="button" class="btn btn-primary btn-block btn-lg" id="cart-send"><span>Siparişi onayla</span><span class="btn-sub num" id="cart-send-total"></span></button></div>`;
   openModal('Sepet', body, foot);
@@ -4723,11 +4729,7 @@ function openCartModal(){
     if(validPhone(ph.value)){ const h = document.getElementById('phone-hint'); if(h){ h.textContent = ''; h.classList.remove('hata'); } recheckCouponForPhone(); }
   });
   if(appliedCoupon && validPhone(ph.value)) recheckCouponForPhone();
-  document.getElementById('kvkk-open').addEventListener('click', e=>{
-    e.preventDefault(); e.stopPropagation();
-    openAydinlatma();
-  });
-  document.getElementById('cart-kvkk').addEventListener('change', e=>{ if(e.target.checked) document.getElementById('kvkk-field').classList.remove('invalid'); });
+  ['cart-kvkk','cart-aydin'].forEach(id=>document.getElementById(id).addEventListener('change', e=>{ if(e.target.checked) e.target.closest('.field').classList.remove('invalid'); }));
   document.getElementById('cart-send').addEventListener('click', sendOrder);
 }
 function renderCartLines(){
@@ -4833,9 +4835,10 @@ async function sendOrder(){
     firstBad.closest('.field').scrollIntoView({block:'center', behavior:'smooth'});
     return;
   }
-  const kvkkEl = document.getElementById('cart-kvkk');
-  if(!kvkkEl || !kvkkEl.checked){                     // KVKK onayı olmadan sipariş gitmez
-    const kf = document.getElementById('kvkk-field'); if(kf){ kf.classList.remove('invalid'); void kf.offsetWidth; kf.classList.add('invalid'); kf.scrollIntoView({block:'center', behavior:'smooth'}); }
+  const eksikKutu = ['cart-kvkk','cart-aydin'].map(id=>document.getElementById(id)).filter(k=>!k || !k.checked);
+  if(eksikKutu.length){                               // iki metin de okundu işaretlenmeden sipariş gitmez
+    eksikKutu.forEach(k=>{ const f = k && k.closest('.field'); if(f){ f.classList.remove('invalid'); void f.offsetWidth; f.classList.add('invalid'); } });
+    if(eksikKutu[0]) eksikKutu[0].closest('.field').scrollIntoView({block:'center', behavior:'smooth'});
     return;
   }
 
@@ -4871,7 +4874,7 @@ async function sendOrder(){
     payment, source: 'online',
     ...(shareGeo? { geo: { lat: +shareGeo.lat.toFixed(6), lng: +shareGeo.lng.toFixed(6), acc: Math.round(shareGeo.acc||0) } } : {}),
     note: note,
-    kvkk: { ok: true, at: new Date().toISOString(), v: KVKK_VER },
+    kvkk: { ok: true, politika: true, at: new Date().toISOString(), v: KVKK_VER },
     status: 'yeni'
   };
   outboxPut(order, cart);
@@ -4928,14 +4931,30 @@ function kvkkTextHtml(){
     <p>Haklarınıza ilişkin taleplerinizi, adınızı, soyadınızı, siparişte kullandığınız telefon numarasını ve talebinizin konusunu belirterek <a href="mailto:${k.eposta}">${k.eposta}</a> adresine veya yazılı olarak iletebilirsiniz. Verilerinizin yetkisiz kişilere açıklanmaması için kimliğinizi doğrulayan ek bilgi istenebilir. Başvurunuz en geç otuz gün içinde ücretsiz olarak sonuçlandırılır; işlemin ayrıca bir maliyet gerektirmesi hâlinde mevzuatta öngörülen ücret talep edilebilir. Verilen cevabı yetersiz bulmanız hâlinde Kişisel Verileri Koruma Kurulu'na şikâyette bulunabilirsiniz.</p>
     <p class="am-tarih">Güncelleme tarihi: ${escapeHtml(k.tarih)}</p>`;
 }
+function kvkkPolitikaHtml(){
+  const biz = escapeHtml(brandName()), k = KVKK_KIM;
+  return `<p><b>${biz}</b> olarak müşterilerimizin kişisel verilerini 6698 sayılı Kişisel Verilerin Korunması Kanunu'na ("Kanun") uygun şekilde işlemeyi ve korumayı esas alıyoruz. Bu politika, kişisel verileri işlerken uyduğumuz ilkeleri, verilere kimlerin erişebildiğini ve taleplerinizi nasıl iletebileceğinizi açıklar.</p>
+    <h4>1. Kapsam</h4>
+    <p>Politika, internet sitemiz üzerinden ya da telefon ve mesaj yoluyla sipariş veren veya değerlendirme yapan müşterilerimizin kişisel verilerini kapsar. Hangi verilerin hangi amaç ve hukuki sebeple işlendiği, kimlere aktarıldığı ve veri sorumlusunun kimliği <a href="#" role="button" class="kvkk-link" data-metin="aydinlatma">Aydınlatma Metni</a>'nde yer almaktadır.</p>
+    <h4>2. Temel İlkeler</h4>
+    <p>Kanun'un 4. maddesi uyarınca kişisel verilerin işlenmesinde; hukuka ve dürüstlük kurallarına uygun olma, doğru ve gerektiğinde güncel olma, belirli, açık ve meşru amaçlar için işlenme, işlendikleri amaçla bağlantılı, sınırlı ve ölçülü olma ve ilgili mevzuatta öngörülen veya işlendikleri amaç için gerekli olan süre kadar muhafaza edilme ilkeleri esas alınır.</p>
+    <h4>3. Verilere Erişim ve Güvenlik</h4>
+    <p>Sipariş kayıtlarınızın tamamını yalnızca işletmemizin yönetici ve kurye hesaplarıyla giriş yapan kişiler görüntüleyebilir. Kayıtlar, hizmet sağlayıcımız Google'ın Firebase veri tabanında tutulur ve sitemize şifreli bağlantı (HTTPS) üzerinden erişilir.</p>
+    <p>Sipariş takip bağlantısını açan kişi yalnızca siparişin durumunu görebilir; ad, telefon, adres ve sipariş içeriği bu bağlantıda gösterilmez. İşletmemize gönderilen yeni sipariş bildiriminde de bu bilgilere yer verilmez.</p>
+    <h4>4. Verilerin Düzeltilmesi ve Silinmesi</h4>
+    <p>Eksik veya yanlış verilerinizin düzeltilmesini, Kanun'un 7. maddesindeki şartların oluşması hâlinde silinmesini veya yok edilmesini talep edebilirsiniz. Mevzuat gereği saklanması gereken kayıtlar bu kapsamın dışında kalabilir. Tarayıcınızda saklanan ad, telefon, adres ve geçmiş sipariş bilgilerini, tarayıcınızın site verilerini silerek kendiniz kaldırabilirsiniz.</p>
+    <h4>5. Başvuru</h4>
+    <p>Bu politikaya ve Kanun'un 11. maddesindeki haklarınıza ilişkin taleplerinizi <a href="mailto:${k.eposta}">${k.eposta}</a> adresine iletebilirsiniz. Başvuruda belirtilmesi gereken bilgiler ve cevap süresi Aydınlatma Metni'nin "Başvuru" bölümünde açıklanmıştır.</p>
+    <p class="am-tarih">Güncelleme tarihi: ${escapeHtml(k.tarih)}</p>`;
+}
 /* Metin sepetin üstünde ayrı pencerede açılır; sepette yazılanlar kaybolmaz */
 let amOdak = null;
-function openAydinlatma(){
-  if(document.getElementById('aydinlatma')) return;
-  guardBack(); amOdak = document.activeElement;
+function openAydinlatma(tur){
+  const kv = tur==='kvkk';
+  const onceki = document.getElementById('aydinlatma'); if(onceki) onceki.remove(); else { guardBack(); amOdak = document.activeElement; }
   const el = document.createElement('div'); el.id = 'aydinlatma'; el.className = 'am-perde';
-  el.innerHTML = `<div class="am" role="dialog" aria-modal="true" aria-labelledby="am-baslik"><div class="am-ust"><h3 id="am-baslik">Kişisel Verilerin Korunması Aydınlatma Metni</h3><button type="button" class="icon-btn" data-am-kapat aria-label="Kapat">${ICONS.close}</button></div>
-    <div class="am-ic">${kvkkTextHtml()}</div><div class="am-alt"><button type="button" class="btn btn-primary btn-block" data-am-kapat>Tamam</button></div></div>`;
+  el.innerHTML = `<div class="am" role="dialog" aria-modal="true" aria-labelledby="am-baslik"><div class="am-ust"><h3 id="am-baslik">${kv ? 'Kişisel Verilerin Korunması (KVKK) Politikası' : 'Kişisel Verilerin Korunması Aydınlatma Metni'}</h3><button type="button" class="icon-btn" data-am-kapat aria-label="Kapat">${ICONS.close}</button></div>
+    <div class="am-ic">${kv ? kvkkPolitikaHtml() : kvkkTextHtml()}</div><div class="am-alt"><button type="button" class="btn btn-primary btn-block" data-am-kapat>Tamam</button></div></div>`;
   el.addEventListener('click', e=>{ if(e.target===el || e.target.closest('[data-am-kapat]')) closeAydinlatma(); });
   document.body.appendChild(el); el.querySelector('[data-am-kapat]').focus({ preventScroll:true });
 }
@@ -4944,7 +4963,7 @@ function closeAydinlatma(){
   el.remove(); if(amOdak && amOdak.isConnected) amOdak.focus({ preventScroll:true }); amOdak = null; return true;
 }
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && closeAydinlatma()) e.stopImmediatePropagation(); }, true);
-document.addEventListener('click', e=>{ if(e.target.closest && e.target.closest('[data-aydinlatma]')) openAydinlatma(); });
+document.addEventListener('click', e=>{ if(e.target.closest && e.target.closest('[data-metin]')){ e.preventDefault(); openAydinlatma(e.target.closest('[data-metin]').dataset.metin); } });
 
 /* ============================= PUANLAMA & YORUMLAR =============================
    Firebase: qrmenu_data/reviews/{siparişId}  → menüde herkese görünür (isim kısaltılmış, telefon yok)
