@@ -2518,7 +2518,11 @@ function mapsLink(){
   return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(s.location||'');
 }
 /* "11:00 - 22:00" biçimindeki saatten açık/kapalı durumu (gece yarısını geçen saatler dahil) */
+/* Tek günlük saat uzatması: panelde kayıtlı 11:00-18:00 yalnız o tarihte uzar, ertesi gün kendiliğinden eskiye döner */
+const OZEL_SAAT = { '2026-12-31':'11:00-22:00' };
+function gunSaati(h){ return (/^\s*11[:.]00\s*[-–—]\s*18[:.]00\s*$/.test(String(h||'')) && OZEL_SAAT[istDay().date]) || h; }
 function openStatus(h){
+  h = gunSaati(h);
   const m = String(h||'').match(/(\d{1,2})[:.](\d{2})\s*[-–—]\s*(\d{1,2})[:.](\d{2})/);
   if(!m) return null;
   const now = new Date(); let cur = now.getHours()*60 + now.getMinutes();
@@ -3373,7 +3377,7 @@ function updateHero(){
     <div class="ys-bilgi">
       <button type="button" data-reviews aria-label="${rt.n ? 'Yorumlar, ortalama ' + fmtAvg(rt.avg) : 'Yorumlar'}"><b class="num">★ ${rt.n ? fmtAvg(rt.avg) : 'Yeni'}</b><small>${rt.n ? (rt.n>=100 ? Math.floor(rt.n/100)*100 + '+' : rt.n) + ' yorum' : 'Yorumlar'}</small></button>
       <div><b class="num">${escapeHtml(s.deliveryEta||'30-45 dk')}</b><small>Teslimat</small></div>
-      ${s.hours ? `<div><b class="num">${escapeHtml(s.hours)}</b><small>Çalışma saati</small></div>` : ''}
+      ${s.hours ? `<div><b class="num">${escapeHtml(gunSaati(s.hours))}</b><small>Çalışma saati</small></div>` : ''}
     </div>`;
 }
 /* Kapanıştan sonra ve yarın tatilse doğru açılış gününü söyler: "11:00" ya da "Salı 11:00" */
