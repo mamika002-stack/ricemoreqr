@@ -874,6 +874,12 @@
   .mo-vb .mo-n{position:absolute;top:-7px;right:-3px;margin:0;}
   .mo-voff{flex:1 1 0;min-height:36px;display:flex;align-items:center;justify-content:center;border-radius:12px;border:1px dashed var(--glass-border);font-size:12px;font-weight:800;color:var(--danger);}
   /* kasa raporu */
+  .gg-kart{margin-bottom:14px;padding:14px 16px;}
+  .gg-ust{display:flex;align-items:center;justify-content:space-between;gap:12px;} .gg-ust>div{min-width:0;} .gg-ust b{display:block;font-size:15px;} .gg-ust span{display:block;font-size:13px;color:var(--text-dim);line-height:1.4;} .gg-ust .btn{flex:none;}
+  .gg-gun{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:10px;font-size:14px;} .gg-gun small{flex-basis:100%;color:var(--text-dim);font-size:12.5px;}
+  .gg-not{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--danger-soft);font-size:13.5px;line-height:1.45;} .gg-not .btn{margin:6px 0 0;display:inline-flex;}
+  .gg-kes{margin-top:10px;padding:6px 0;background:none;border:0;color:var(--text-dim);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;}
+  .gg-hata{margin:8px 0 0;color:var(--danger);font-size:13.5px;font-weight:600;min-height:1.2em;} .gg-dukkan{margin:0 0 14px;font-size:20px;font-weight:800;}
   .ks-head{padding-bottom:14px;}
   .ks-nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
   .ks-nav .icon-btn{font-size:20px;font-weight:800;}
@@ -2972,6 +2978,7 @@ function startOrdersListener(){
   ref.on('value', snap=>{                       // tüm siparişler — güvenli dizi dönüşümü
     state.orders = toList(snap.val());
     uberIptalBak();
+    try{ ggSiparisGeldi(); }catch(e){ console.error(e); }
     refreshAdminOrdersUI();
     try{ ntfyBackupCheck(); }catch(e){}
   }, err=>{ ordersListening = false; showToast(/permission/i.test(err.message||'') ? 'Siparişleri görmek için tekrar giriş yapın' : 'Siparişler okunamadı: ' + err.message); });
@@ -5397,6 +5404,7 @@ function openAdminLogin(tab){
 }
 function adminLogout(){
   const a = fbAuth();
+  if(gg.app) gg.app.auth().signOut().catch(()=>{});      // panelden çıkan cihazda gelir gider oturumu da açık kalmasın
   (a ? a.signOut() : Promise.resolve()).finally(()=>{ adminAuthed = false; view = 'menu'; render(); window.scrollTo(0,0); showToast('Çıkış yapıldı'); });
 }
 
@@ -6507,7 +6515,8 @@ function kasaData(){
 }
 function renderAdminKasa(root){
   if(!kasaDate) kasaDate = istDay().date;
-  root.innerHTML = `<div id="kasa-root"></div>`;
+  root.innerHTML = `<div id="gg-root"></div><div id="kasa-root"></div>`;
+  ggCiz();
   renderKasaBody(document.getElementById('kasa-root'));
 }
 function renderKasaBody(box){
@@ -6626,6 +6635,271 @@ function renderKasaBody(box){
       D.top.length? '\nEn çok satanlar:\n' + D.top.slice(0,5).map(x=>`• ${x.name}: ${x.qty} adet`).join('\n') : ''].filter(x=>x!=='').join('\n');
     (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(()=>showToast('Rapor kopyalandı — WhatsApp\'a yapıştırabilirsiniz', 'success')).catch(()=>showToast('Kopyalanamadı'));
   });
+}
+
+/* ============================= GELİR GİDER UYGULAMASINA OTOMATİK AKTARMA =============================
+   Teslim edilen siparişlerin gün toplamları gelir gider uygulamasındaki kendi dükkanına kendiliğinden yazılır.
+   - Her gün için ödeme türü başına TEK kayıt vardır (belge adı: emk_<gün>_<tür>). Panel kaç kez ya da kaç
+     cihazdan açılırsa açılsın aynı kaydın üstüne yazılır, satış iki kez sayılmaz.
+   - Tutar her seferinde siparişlerden baştan hesaplanır: iptal, tutar ya da ödeme şekli değişirse kayıt düzelir.
+   - Panelin zaten indirdiği siparişler kullanılır, sitenin veritabanından ek indirme yapılmaz.
+   - Müşteri adı, telefonu, adresi GİTMEZ; yalnız gün, tutar ve sipariş adedi gider.
+   - Şifre bu dosyada durmaz ve saklanmaz. Aşağıdaki anahtar uygulamanın herkese açık web anahtarıdır. */
+const GG_CFG = { apiKey:'AIzaSyCisg_2bQSxe0ewyH-bpMB6rm_0j7nF-tY', authDomain:'cengiz-2d8bc.firebaseapp.com', projectId:'cengiz-2d8bc', appId:'1:916641988857:web:50828f221d3c6e50402228' };
+const GG_YOL = 'projects/' + GG_CFG.projectId + '/databases/(default)/documents';
+const GG_URL = 'https://firestore.googleapis.com/v1/' + GG_YOL;
+const GG_AD = 'Emkey Eats', GG_GERI = 45;       // en fazla 45 gün geriye bakar
+const GG_ILK = '2027-01-01';                    // ilk bağlamada önerilen başlangıç günü
+const GG_DUKKAN = /emkey|rice\s*more/i;         // dükkan, giren hesabın SAHİBİ olduğu dükkandır; ad yalnız ikinci emniyettir (müşterinin dükkanına bağlanmaz)
+const GG_TUR = {
+  nakit:    { ad:'Nakit', desc:'Emkey Eats nakit', m:'cash' },
+  iban:     { ad:'IBAN',  desc:'Emkey Eats IBAN',  m:'bank' },
+  uber:     { ad:'Uber',  desc:'Emkey Eats Uber',  m:'bank', online:true },
+  ubernakit:{ ad:'Uber kapıda nakit', desc:'Emkey Eats Uber kapıda nakit', m:'cash' }   // parayı kendi kuryemiz alır, kasaya girer
+};
+const GG_K = { bag:'rm_gg_v1', ozet:'rm_gg_ozet_v1', not:'rm_gg_not_v1' };
+const gg = { app:null, kim:null, hazir:false, geldi:false, is:false, tekrar:false, tam:false, t:null, hata:'', son:0, bekleyen:{}, zorla:{}, silinen:{}, odemesiz:0, deneme:0 };
+function ggBag(){ const b = depo.json(GG_K.bag); return b && b.shop && b.start ? b : null; }
+function ggAuth(){
+  if(gg.app) return gg.app.auth();
+  if(typeof firebase==='undefined' || !firebase.auth) return null;
+  gg.app = firebase.initializeApp(GG_CFG, 'gelirgider');      // ayrı oturum: panelin kendi girişine dokunmaz
+  gg.app.auth().onAuthStateChanged(u=>{ gg.kim = u || null; gg.hazir = true; ggCiz(); if(u) ggPlanla(500); });
+  return gg.app.auth();
+}
+/* --- Firestore REST (ek kütüphane indirilmez) --- */
+function ggYaz(v){
+  if(v===null || v===undefined) return { nullValue:null };
+  if(typeof v==='boolean') return { booleanValue:v };
+  if(typeof v==='number') return Number.isInteger(v) ? { integerValue:String(v) } : { doubleValue:v };
+  if(Array.isArray(v)) return { arrayValue:{ values: v.map(ggYaz) } };
+  if(typeof v==='object') return { mapValue:{ fields: ggAlan(v) } };
+  return { stringValue:String(v) };
+}
+function ggAlan(o){ const r = {}; Object.keys(o).forEach(k=>{ r[k] = ggYaz(o[k]); }); return r; }
+function ggOku(v){
+  if(!v || 'nullValue' in v) return null;
+  if('integerValue' in v) return Number(v.integerValue);
+  if('doubleValue' in v) return Number(v.doubleValue);
+  if('booleanValue' in v) return v.booleanValue;
+  if('stringValue' in v) return v.stringValue;
+  if('timestampValue' in v) return v.timestampValue;
+  if('arrayValue' in v) return (v.arrayValue.values||[]).map(ggOku);
+  if('mapValue' in v){ const r = {}, f = v.mapValue.fields||{}; Object.keys(f).forEach(k=>{ r[k] = ggOku(f[k]); }); return r; }
+  return null;
+}
+async function ggIstek(yol, govde){
+  if(!gg.kim) throw { kod:401 };
+  const t = await gg.kim.getIdToken();
+  const c = await fetch(GG_URL + yol, { method:'POST', headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + t }, body: JSON.stringify(govde) });
+  const y = await c.json().catch(()=>({}));
+  if(!c.ok){ const e = (Array.isArray(y) ? y[0] : y) || {}; throw { kod:c.status, durum:(e.error && e.error.status) || '' }; }
+  return y;
+}
+async function ggBelgeler(yollar){              // { yol: { v, z } | null }
+  const r = {};
+  for(let i=0; i<yollar.length; i+=100){
+    const y = await ggIstek(':batchGet', { documents: yollar.slice(i, i+100).map(p=>GG_YOL + '/' + p) });
+    y.forEach(s=>{ const ad = s.found ? s.found.name : s.missing; if(!ad) return;
+      r[ad.slice(ad.indexOf('/documents/') + 11)] = s.found ? { v: ggOku({ mapValue:{ fields: s.found.fields||{} } }), z: s.found.updateTime } : null; });
+  }
+  return r;
+}
+async function ggElle(shop){                    // uygulamaya elle yazılmış gelirler (iki kez sayılmasın diye bağlarken gösterilir)
+  const y = await ggIstek('/shops/' + shop + ':runQuery', { structuredQuery:{ from:[{ collectionId:'tx' }], select:{ fields:['d','t','a','deleted','src'].map(f=>({ fieldPath:f })) },
+    where:{ fieldFilter:{ field:{ fieldPath:'d' }, op:'GREATER_THAN_OR_EQUAL', value:{ stringValue: shiftDate(istDay().date, -GG_GERI) } } } } });
+  return toList(y).filter(s=>s.document).map(s=>ggOku({ mapValue:{ fields:s.document.fields||{} } })).filter(v=>v.t==='in' && !v.deleted && v.src!=='emkey');
+}
+function ggHataYazi(e){
+  const k = e && e.kod;
+  if(k===401) return 'Uygulamadaki oturum kapanmış. Yeniden bağla.';
+  if(k===403) return 'Uygulama bu hesaba izin vermedi. Yeniden bağla.';
+  if(k===429) return 'Uygulama şu an çok yoğun, birazdan yeniden denenecek.';
+  return 'Uygulamaya ulaşılamadı, birazdan yeniden denenecek.';
+}
+/* --- Hesap: teslim edilen siparişler → gün + tür toplamı (kuruş) --- */
+const ggGunler = new Map();
+function ggGun(iso){ let d = ggGunler.get(iso); if(d===undefined){ const t = new Date(iso); d = isNaN(t) ? '' : istDay(t).date; ggGunler.set(iso, d); } return d; }
+function ggTurOf(o){
+  const p = payKey(o);
+  if(isUber(o)) return o.uber && o.uber.kapida==='nakit' && !/^Uber'in kuryesi/.test(String(o.address||'')) ? 'ubernakit' : 'uber';
+  return p==='nakit' || p==='iban' ? p : '';
+}
+function ggHesap(siparisler, start){
+  const en = shiftDate(istDay().date, -GG_GERI), ilk = start > en ? start : en, onceki = shiftDate(ilk, -1), gun = {};
+  let odemesiz = 0;
+  siparisler.forEach(o=>{
+    const c = String((o && o.createdAt) || ''); if(!c || c.slice(0,10) < onceki) return;
+    const d = ggGun(c); if(!d || d < ilk || (o.uber && o.uber.deneme)) return;
+    const g = gun[d] = gun[d] || { nakit:{k:0,n:0}, iban:{k:0,n:0}, uber:{k:0,n:0}, ubernakit:{k:0,n:0} };   // günün siparişi var: türlerin sıfırı da yazılabilir
+    if(o.status!=='tamamlandi') return;
+    const k = Math.round((Number(o.total)||0)*100); if(k<=0) return;
+    const t = ggTurOf(o); if(!t){ odemesiz++; return; }
+    g[t].k += k; g[t].n++;
+  });
+  return { gun, odemesiz };                     // siparişi hiç kalmayan (arşivden silinmiş) günlere dokunulmaz
+}
+/* --- Aktarma --- */
+function ggPlanla(ms){ clearTimeout(gg.t); gg.t = setTimeout(()=>ggEsitle(), ms==null ? 2500 : ms); }
+function ggSiparisGeldi(){ gg.geldi = true; if(!isAdminUser() || !ggBag()) return; ggAuth(); ggPlanla(); }
+function ggOzetler(shop){ const o = depo.json(GG_K.ozet); return o && o.shop===shop && o.s ? o.s : {}; }
+async function ggEsitle(tam){
+  const b = ggBag();
+  if(tam) gg.tam = true;
+  if(!b || !gg.geldi || !isAdminUser()) return;
+  if(!gg.kim){ if(gg.hazir){ gg.hata = ggHataYazi({ kod:401 }); ggCiz(); } return; }
+  if(gg.kim.uid!==b.uid){ gg.hata = 'Başka bir hesap açık. Yeniden bağla.'; ggCiz(); return; }
+  if(gg.is){ gg.tekrar = true; return; }
+  gg.is = true; const hepsi = gg.tam; gg.tam = false; ggCiz();
+  try{
+    await ggTur(b, hepsi); gg.hata = ''; gg.son = Date.now(); gg.deneme = 0;
+  }catch(e){
+    const yaris = e && (e.durum==='ALREADY_EXISTS' || e.durum==='FAILED_PRECONDITION' || e.durum==='ABORTED');   // aynı anda başka cihaz yazmış
+    if(hepsi) gg.tam = true;
+    if(yaris && ++gg.deneme<=4) ggPlanla(400 + Math.random()*1200);
+    else { gg.hata = ggHataYazi(e); if(!(e && (e.kod===401 || e.kod===403))) ggPlanla(60000); }
+  }
+  gg.is = false;
+  if(gg.tekrar){ gg.tekrar = false; ggPlanla(300); }
+  ggCiz();
+}
+async function ggTur(b, hepsi){
+  const H = ggHesap(getOrders(), b.start), ozet = ggOzetler(b.shop), yol = 'shops/' + b.shop + '/', is = [];
+  gg.odemesiz = H.odemesiz;
+  Object.keys(H.gun).forEach(d=>Object.keys(GG_TUR).forEach(t=>{ const g = H.gun[d][t], id = 'emk_' + d + '_' + t, iz = g.k + '|' + g.n;
+    if(hepsi || ozet[id]!==iz) is.push({ d, t, g, id, iz }); }));
+  if(!is.length) return;
+  const gunler = [...new Set(is.map(x=>x.d))];
+  const B = await ggBelgeler([yol + 'config/main', ...is.map(x=>yol + 'tx/' + x.id), ...gunler.map(d=>yol + 'closings/' + d)]);
+  const ayar = (B[yol + 'config/main']||{}).v || {}, kat = toList(ayar.cats), plat = toList(ayar.platforms).find(p=>p.id===b.plat);
+  const satis = (kat.find(c=>c.id==='c_sat' && c.t==='in') || kat.find(c=>c.t==='in' && !c.online) || { id:'c_sat' }).id;
+  const online = (kat.find(c=>c.id==='c_onl' && c.t==='in') || kat.find(c=>c.t==='in' && c.online) || { id:satis }).id;
+  const yaz = [], bitti = [], simdi = Date.now(), notlar = depo.json(GG_K.not) || {};
+  gunler.forEach(d=>{ delete gg.bekleyen[d]; });
+  is.forEach(x=>{
+    const e = B[yol + 'tx/' + x.id], v = e && e.v, T = GG_TUR[x.t], ad = GG_YOL + '/' + yol + 'tx/' + x.id;
+    const bizSildik = !!(v && v.deleted && v.deletedBy===GG_AD), elleSilindi = !!(v && v.deleted && !bizSildik);
+    delete gg.silinen[x.id];
+    if(elleSilindi){ if(x.g.k) gg.silinen[x.id] = x.d; bitti.push(x); return; }        // uygulamada bilerek silinmiş: geri getirilmez
+    const eski = v && !v.deleted ? Number(v.a)||0 : 0;
+    if(eski===x.g.k && (!x.g.k || v.n===x.g.n)){ bitti.push(x); return; }
+    const kap = (B[yol + 'closings/' + x.d]||{}).v, kapali = !!(kap && !kap.deleted);
+    if(kapali && x.g.k>eski && toList(kap.txIds).length && !gg.zorla[x.d]){            // gün kapanırken elle satış eklenmiş: aynı satış olabilir, sor
+      gg.bekleyen[x.d] = (gg.bekleyen[x.d]||0) + x.g.k - eski; return; }
+    if(kapali && x.g.k!==eski) notlar[x.d] = simdi;
+    const not = x.g.n + ' sipariş · panelden otomatik', para = {};
+    if(T.online){ const oran = v && v.rate!=null ? v.rate : plat && plat.rate!=null ? plat.rate : null, kes = oran ? Math.round(x.g.k*oran/100) : 0; Object.assign(para, { rate:oran, fee:kes, net:x.g.k - kes }); }
+    let alan, w;
+    if(!v){
+      alan = Object.assign({ t:'in', a:x.g.k, c: T.online ? online : satis, m:T.m, d:x.d, desc:T.desc, note:not, sup:null, sensitive:false, src:'emkey', n:x.g.n,
+        byUid:gg.kim.uid, byPid:'owner', byName:GG_AD, ts:simdi, deleted:false }, T.online ? { plat:b.plat } : {}, para);
+      w = { update:{ name:ad, fields:ggAlan(alan) }, currentDocument:{ exists:false } };
+    } else {
+      alan = x.g.k ? Object.assign({ a:x.g.k, n:x.g.n, note:not, deleted:false }, bizSildik ? { deletedBy:null, deletedTs:null } : {}, para) : { deleted:true, deletedBy:GG_AD, deletedTs:simdi, n:0 };
+      w = { update:{ name:ad, fields:ggAlan(alan) }, updateMask:{ fieldPaths:Object.keys(alan) }, currentDocument:{ updateTime:e.z } };
+    }
+    w.updateTransforms = [{ fieldPath:'at', setToServerValue:'REQUEST_TIME' }];
+    yaz.push({ x, w });
+  });
+  const isle = l=>{ const s = ggOzetler(b.shop), sinir = shiftDate(istDay().date, -GG_GERI-5); l.forEach(x=>{ s[x.id] = x.iz; }); Object.keys(s).forEach(k=>{ if(k.slice(4,14) < sinir) delete s[k]; }); depo.koy(GG_K.ozet, JSON.stringify({ shop:b.shop, s })); };
+  isle(bitti);
+  for(let i=0; i<yaz.length; i+=5){
+    const p = yaz.slice(i, i+5);
+    if((ggBag()||{}).shop!==b.shop) return;      // bu sırada bağlantı kesildiyse yazma
+    await ggIstek(':commit', { writes: p.map(y=>y.w) }); isle(p.map(y=>y.x));
+  }
+  depo.koy(GG_K.not, JSON.stringify(notlar));
+}
+/* --- Bağlama --- */
+function ggBaglaAc(){
+  openModal('Gelir gider uygulamasına bağla', `<p class="hint" style="margin:0 0 12px;">Uygulamada RiceMore dükkanını açarken belirlediğin yönetici e-postası ve şifresi. Şifre kaydedilmez, bu cihaz bir kez bağlanınca hatırlanır.</p>
+    <div class="field"><label for="gg-mail">Yönetici e-postası</label><input type="email" id="gg-mail" inputmode="email" autocomplete="username" autocapitalize="none"></div>
+    <div class="field"><label for="gg-sifre">Yönetici şifresi</label><input type="password" id="gg-sifre" autocomplete="current-password"></div>
+    <p class="gg-hata" id="gg-err" role="alert"></p>`, `<button class="btn btn-ghost" id="gg-vaz">Vazgeç</button><button class="btn btn-primary" id="gg-ileri">Devam</button>`);
+  const al = id=>document.getElementById(id), btn = al('gg-ileri');
+  al('gg-vaz').addEventListener('click', ()=>closeModal());
+  const git = async ()=>{
+    const m = al('gg-mail').value.trim(), s = al('gg-sifre').value, err = al('gg-err'); err.textContent = '';
+    if(!m || !s){ err.textContent = 'E-postayı ve şifreyi yaz.'; return; }
+    btn.disabled = true; btn.textContent = 'Bakılıyor…';
+    const a = ggAuth();
+    try{
+      if(!a) throw { code:'auth/network-request-failed' };
+      const k = await a.signInWithEmailAndPassword(m, s); gg.kim = k.user;
+      const o = await ggBelgeler(['owners/' + k.user.uid]), shop = ((o['owners/' + k.user.uid]||{}).v||{}).shopId;
+      if(!shop) throw { yazi:'Bu hesabın uygulamada dükkanı yok. RiceMore dükkanının yönetici e-postasıyla gir.' };
+      const B = await ggBelgeler(['shops/' + shop, 'shops/' + shop + '/config/main', 'shops/' + shop + '/state/emkey']);
+      const ayar = (B['shops/' + shop + '/config/main']||{}).v || {}, ad = ayar.biz || ((B['shops/' + shop]||{}).v||{}).name || '';
+      if(!GG_DUKKAN.test(ad)) throw { yazi:`Bu hesap "${ad||'adsız'}" dükkanına ait. Kayıtlar karışmasın diye yalnız kendi RiceMore / Emkey Eats dükkanına bağlanır.` };
+      const elle = await ggElle(shop);
+      if(al('gg-ileri')===btn) ggOnayAc({ uid:k.user.uid, shop, ad, ayar, elle, eski:(B['shops/' + shop + '/state/emkey']||{}).v }); else if(!ggBag()) a.signOut();
+    }catch(e){
+      if(a && a.currentUser && !(ggBag() && ggBag().uid===a.currentUser.uid)) a.signOut().catch(()=>{});
+      if(!err.isConnected) return;
+      btn.disabled = false; btn.textContent = 'Devam';
+      err.textContent = e.yazi || (e.code ? (/invalid|wrong|not-found/.test(e.code) ? 'E-posta veya şifre yanlış.' : authErrText(e)) : ggHataYazi(e));
+    }
+  };
+  btn.addEventListener('click', git);
+  al('gg-sifre').addEventListener('keydown', e=>{ if(e.key==='Enter') git(); });
+}
+function ggOnayAc(x){
+  const bugun = istDay().date, eski = x.eski && /^\d{4}-\d{2}-\d{2}$/.test(x.eski.start||'') ? x.eski : null;
+  openModal('Dükkanı onayla', `<p style="margin:0 0 6px;">Satışlar şu dükkana gidecek:</p><p class="gg-dukkan">${escapeHtml(x.ad)}</p>
+    ${eski ? `<p class="hint">Aktarma ${fmtDayTR(eski.start)} gününden beri açık. Bu cihaz da aynı kayıtları günceller, satış iki kez yazılmaz.</p>`
+      : `<div class="field"><label for="gg-gun">Hangi günden başlasın?</label><input type="date" id="gg-gun" value="${GG_ILK<=bugun && GG_ILK>=shiftDate(bugun, -GG_GERI) ? GG_ILK : bugun}" min="${shiftDate(bugun, -GG_GERI)}" max="${bugun}"></div>
+         <p class="gg-not" id="gg-elle" hidden></p>`}
+    <p class="hint">Bağlandıktan sonra Emkey satışlarını uygulamaya elle yazma, yoksa iki kez sayılır. Giderleri yazmaya devam et.</p>
+    <p class="gg-hata" id="gg-err" role="alert"></p>`, `<button class="btn btn-ghost" id="gg-vaz">Vazgeç</button><button class="btn btn-primary" id="gg-bagla">Evet, bağla</button>`);
+  let oldu = false; const al = id=>document.getElementById(id), btn = al('gg-bagla');
+  const elleBak = ()=>{ const g = al('gg-gun'), p = al('gg-elle'); if(!g || !p) return; const l = x.elle.filter(v=>v.d>=g.value); p.hidden = !l.length;
+    p.textContent = l.length ? `Seçtiğin günden beri uygulamada elle yazılmış ${l.length} gelir var (${fmtPrice(l.reduce((t,v)=>t+(Number(v.a)||0),0)/100)}). Bunlar Emkey satışıysa daha ileri bir gün seç ya da uygulamadan sil.` : ''; };
+  if(al('gg-gun')) al('gg-gun').addEventListener('change', elleBak); elleBak();
+  modalOnClose = ()=>{ if(!oldu && !ggBag() && gg.app) gg.app.auth().signOut().catch(()=>{}); };
+  al('gg-vaz').addEventListener('click', ()=>closeModal());
+  btn.addEventListener('click', async ()=>{
+    const start = eski ? eski.start : al('gg-gun').value;
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(start) || start>bugun || (!eski && start<shiftDate(bugun, -GG_GERI))){ al('gg-err').textContent = 'Geçerli bir gün seç.'; return; }
+    btn.disabled = true; btn.textContent = 'Bağlanıyor…';
+    try{
+      const ps = toList(x.ayar.platforms), var_ = ps.find(p=>/uber/i.test(p.name||'')), plat = var_ ? var_.id : 'uber', yol = GG_YOL + '/shops/' + x.shop + '/', w = [];
+      if(!var_ && ps.length) w.push({ transform:{ document: yol + 'config/main', fieldTransforms:[{ fieldPath:'platforms', appendMissingElements:{ values:[ggYaz({ id:'uber', name:'Uber Eats', rate:null, active:true, order:ps.length })] } }] }, currentDocument:{ exists:true } });
+      if(!eski) w.push({ update:{ name: yol + 'state/emkey', fields: ggAlan({ start, plat, ts:Date.now() }) } });
+      if(w.length) await ggIstek(':commit', { writes:w });
+      oldu = true; depo.koy(GG_K.bag, JSON.stringify({ uid:x.uid, shop:x.shop, ad:x.ad, start, plat })); depo.sil(GG_K.ozet); depo.sil(GG_K.not); gg.hata = ''; gg.zorla = {}; gg.bekleyen = {}; gg.silinen = {};
+      closeModal(); showToast('Bağlandı, satışlar aktarılıyor', 'success'); ggEsitle(true);
+    }catch(e){ btn.disabled = false; btn.textContent = 'Evet, bağla'; al('gg-err').textContent = ggHataYazi(e); }
+  });
+}
+function ggKes(){ clearTimeout(gg.t); [GG_K.bag, GG_K.ozet, GG_K.not].forEach(k=>depo.sil(k)); Object.assign(gg, { hata:'', son:0, bekleyen:{}, zorla:{}, silinen:{}, tam:false, tekrar:false }); if(gg.app) gg.app.auth().signOut().catch(()=>{}); ggCiz(); }
+/* --- Kasa sekmesindeki kutu --- */
+function ggCiz(){
+  const k = document.getElementById('gg-root'); if(!k) return;
+  const b = ggBag();
+  if(!b){
+    k.innerHTML = `<div class="card gg-kart"><div class="gg-ust"><div><b>Gelir gider uygulaması</b><span>Teslim edilen satışlar uygulamadaki kasaya kendiliğinden gitsin.</span></div><button type="button" class="btn btn-sm btn-primary" id="gg-ac">Bağla</button></div></div>`;
+    k.querySelector('#gg-ac').addEventListener('click', ggBaglaAc); return;
+  }
+  ggAuth();
+  const bugun = istDay().date, g = gg.geldi ? ggHesap(getOrders(), b.start).gun[bugun] : null, saat = gg.son ? new Intl.DateTimeFormat('tr-TR',{ timeZone:'Europe/Istanbul', hour:'2-digit', minute:'2-digit' }).format(new Date(gg.son)) : '';
+  const kopuk = /Yeniden bağla/.test(gg.hata), notlar = Object.keys(depo.json(GG_K.not) || {}).sort(), uyari = [];
+  if(gg.hata) uyari.push(escapeHtml(gg.hata) + (kopuk ? ' <button type="button" class="btn btn-sm" data-gg="bagla">Yeniden bağla</button>' : ''));
+  if(gg.odemesiz) uyari.push(`${gg.odemesiz} siparişin ödeme şekli seçilmemiş, o yüzden gitmedi. Siparişler sekmesinden Nakit ya da IBAN seç.`);
+  Object.keys(gg.bekleyen).sort().forEach(d=>uyari.push(`${fmtDayTR(d)} uygulamada kapatılırken elle satış eklenmiş. Panelden gelen ${fmtPrice(gg.bekleyen[d]/100)} aynı satış olabilir, bu yüzden eklenmedi. <button type="button" class="btn btn-sm" data-gg-ekle="${d}">Yine de ekle</button>`));
+  [...new Set(Object.values(gg.silinen))].sort().forEach(d=>uyari.push(`${fmtDayTR(d)} kaydı uygulamada silinmiş, yeniden yazılmadı. Uygulamada Silinenler'den geri alabilirsin.`));
+  notlar.forEach(d=>uyari.push(`${fmtDayTR(d)} uygulamada kapatılmıştı, sonradan değişen satış yine o güne yazıldı. Gün Sonu'nda kapanışı geri alıp yeniden kapat. <button type="button" class="btn btn-sm" data-gg-not="${d}">Tamam</button>`));
+  k.innerHTML = `<div class="card gg-kart ${uyari.length? 'gg-uyar':'gg-iyi'}">
+    <div class="gg-ust"><div><b>Gelir gider uygulaması</b><span>${escapeHtml(b.ad)} · ${gg.is ? 'aktarılıyor…' : gg.hata ? 'bekliyor' : saat ? 'güncel, ' + saat : 'bağlanıyor…'}</span></div>
+      <button type="button" class="btn btn-sm" data-gg="esitle" ${gg.is?'disabled':''}>Şimdi aktar</button></div>
+    ${g ? `<div class="gg-gun"><small>Bugün teslim edilen</small>${Object.keys(GG_TUR).filter(t=>t!=='ubernakit' || g[t].k).map(t=>`<span>${GG_TUR[t].ad} <b class="num">${fmtPrice(g[t].k/100)}</b></span>`).join('')}</div>` : `<div class="gg-gun"><small>Bugün henüz sipariş yok</small></div>`}
+    ${uyari.map(u=>`<p class="gg-not">${u}</p>`).join('')}
+    <button type="button" class="gg-kes" data-gg="kes">Bağlantıyı kes</button></div>`;
+  k.querySelectorAll('[data-gg]').forEach(x=>x.addEventListener('click', ()=>{ const a = x.dataset.gg;
+    if(a==='esitle') ggEsitle(true); else if(a==='bagla') ggBaglaAc();
+    else { openModal('Bağlantı kesilsin mi?', '<p style="margin:0;">Bu cihazdan satış gitmez. Uygulamaya yazılmış kayıtlar durur.</p>', '<button class="btn btn-ghost" id="gg-h">Vazgeç</button><button class="btn btn-primary" id="gg-e">Bağlantıyı kes</button>');
+      document.getElementById('gg-h').addEventListener('click', ()=>closeModal()); document.getElementById('gg-e').addEventListener('click', ()=>{ closeModal(); ggKes(); }); } }));
+  k.querySelectorAll('[data-gg-ekle]').forEach(x=>x.addEventListener('click', ()=>{ gg.zorla[x.dataset.ggEkle] = true; ggEsitle(); }));
+  k.querySelectorAll('[data-gg-not]').forEach(x=>x.addEventListener('click', ()=>{ const n = depo.json(GG_K.not)||{}; delete n[x.dataset.ggNot]; depo.koy(GG_K.not, JSON.stringify(n)); ggCiz(); }));
 }
 
 /* Sipariş kartında ürünün yanındaki küçük fiyat (adet × birim) */
