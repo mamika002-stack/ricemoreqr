@@ -2191,6 +2191,8 @@ body.aydin{ --dalga:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000
 .uber-ara{display:inline-flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:13px;}
 .uber-ara b{font-size:14px;letter-spacing:.03em;}
 .uber-pay{display:inline-flex;align-items:center;padding:6px 12px;border-radius:99px;font-size:12.5px;font-weight:800;border:1px solid rgba(10,87,21,.35);background:rgba(10,87,21,.1);color:#0A5715;}
+.uber-ind{display:flex;flex-wrap:wrap;gap:3px 12px;margin-top:6px;font-size:13px;font-weight:700;color:#0A5715;}
+.uber-ind small{flex-basis:100%;font-size:12.5px;font-weight:600;color:#5B4636;}
 .uber-iptal{margin:6px 0 0;font-size:13px;font-weight:700;color:#A81F13;}
 .uber-sec{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
 .uber-sec.tek{grid-template-columns:minmax(0,1fr);}
@@ -6046,7 +6048,7 @@ const NEXT_STEP = {
 };
 /* ============================= UBER SİPARİŞLERİ (Uber Eats Trendyol Go) =============================
    Bağlantı (sunucu) Uber'den gelen siparişi orders/uber_<no> altına yazar: source:'uber', payment:'uber',
-   uber:{ kod, no, tel, pin, kapida, iptal }. Panel Uber'e doğrudan bağlanmaz; adımları bağlantıya iletir.
+   uber:{ kod, no, tel, pin, kapida, iptal, indirim, uberPay }; indirimliyse subtotal ve discount. Panel Uber'e doğrudan bağlanmaz; adımları bağlantıya iletir.
    Uber anahtarı BU DOSYADA DURMAZ (site kodu herkese açık), yalnız bağlantının gizli ayarındadır. */
 const UBER_BAGLANTI = 'https://emkey-uber.ricemore-online-b74.workers.dev';
 const UBER_SURE = [15, 20, 30, 40];             // Uber kabul ederken hazırlama süresini ister
@@ -6054,6 +6056,10 @@ const UBER_IPTAL = [[621,'Malzeme kalmadı'],[623,'Hazırlayamıyoruz'],[624,'Yo
 function isUber(o){ return !!o && o.source==='uber'; }
 function uberTag(o){ const u = o.uber || {}; return `<span class="uber-tag">Uber${u.kod? `<i class="num">#${escapeHtml(u.kod)}</i>`:''}</span>`; }
 function uberPayText(o){ const u = o.uber || {}; return u.kapida ? 'Kapıda ödenecek: ' + u.kapida : "Uber'den ödendi"; }
+function uberIndirimHtml(o){                    // o.total = Uber'in "Toplam"ı (dükkânın verdiği indirim düşülmüş); uber.uberPay = Uber'in kendi karşıladığı kısım
+  const u = o.uber || {}, d = Number(o.discount)||0, p = Number(u.uberPay)||0; if(!isUber(o) || (d<=0 && p<=0)) return '';
+  return `<div class="uber-ind">${d>0? `<span>${escapeHtml(u.indirim || 'İndirim')}: <b class="num">−${fmtPrice(d)}</b></span><small>İndirimsiz tutar: <span class="num">${fmtPrice(o.subtotal || (Number(o.total)||0) + d)}</span></small>`:''}${p>0? `<small>Uber'in karşıladığı indirim: <span class="num">${fmtPrice(p)}</span>${u.kapida? '. Kapıda alınacak tutar için Uber ekranına bak.' : ''}</small>`:''}</div>`;
+}
 function uberCallHtml(o){                       // Uber müşterinin numarasını vermez: ortak numara + kod
   const u = o.uber || {}; if(!u.tel) return '';
   return `<span class="uber-ara"><a class="tel-link" href="tel:${escapeHtml(String(u.tel).replace(/[^+\d]/g,''))}">📞 ${escapeHtml(u.tel)}</a>${u.pin? `<span>Arayınca tuşla: <b class="num">${escapeHtml(u.pin)}</b></span>`:''}</span>`;
@@ -6161,6 +6167,7 @@ function courierCard(o){
     <div class="cr-items">${courierItemsHtml(o)}</div>
     ${o.note? `<div class="cr-note">📝 ${escapeHtml(o.note)}</div>`:''}
     <div class="cr-sum"><span class="cr-total num">${fmtPrice(o.total||0)}</span>${pay}</div>
+    ${uberIndirimHtml(o)}
     ${isUber(o) && o.uber && o.uber.pin? `<div class="uber-ara"><span>Arayınca tuşla: <b class="num">${escapeHtml(o.uber.pin)}</b></span></div>`:''}
     <div class="cr-acts">
       ${(o.address || hasGeo(o))? `<button type="button" class="cr-btn map" data-cr-map="${o.id}">${ICONS.pin}<span>Haritada Aç</span></button>` : ''}
@@ -6617,7 +6624,7 @@ function renderKasaBody(box){
           ${D.uberPay.n? row('uber','Uber öder', D.uberPay.n, D.uberPay.sum, D.ciro, 'Uber\'de') : ''}
           ${D.none.n? row('none','❔ Belirtilmemiş', D.none.n, D.none.sum, D.ciro, '—') : ''}
         </tbody></table>
-        ${D.uberPay.n? `<div class="hint" style="margin-top:8px;">Uber tutarı müşterinin ödediğidir. Uber'in kestiği komisyon düşülmedi, kasadaki nakde ve IBAN'a eklenmez.</div>`:''}
+        ${D.uberPay.n? `<div class="hint" style="margin-top:8px;">Uber tutarından senin verdiğin indirim düşüldü. Uber'in kestiği komisyon düşülmedi, kasadaki nakde ve IBAN'a eklenmez.</div>`:''}
         ${D.none.n? `<div class="hint" style="margin-top:8px;">"Belirtilmemiş": ödeme şekli eklenmeden önce gelen siparişler. Sipariş kartındaki "Ödeme?" seçicisinden düzeltebilirsiniz.</div>`:''}
       </div>
       <div class="card">
@@ -7000,6 +7007,7 @@ function renderAdminOrders(root){
           <div class="hint">${fmtDateTime(o.createdAt)}${o.customerName?' · '+escapeHtml(o.customerName):''}${o.address ? ' · Adres: ' + escapeHtml(o.address) : ''}${o.note?' · Not: '+escapeHtml(o.note):''}</div>
           ${(o.phone || o.address || hasGeo(o) || isUber(o))? `<div class="ord-contact">${isUber(o)? uberCallHtml(o) : o.phone? `<a class="tel-link" href="${escapeHtml(telHref(o.phone))}" title="Müşteriyi ara">📞 ${escapeHtml(fmtPhone(o.phone))}</a>`:''}${(o.address || hasGeo(o))? `<button type="button" class="tel-link map-link" data-order-map="${o.id}" title="Haritada aç / Yol tarifi">${ICONS.pin}<span>Yol Tarifi</span>${hasGeo(o)? '<i class="map-pin-dot" title="Müşteri konumu var"></i>':''}</button>`:''}${isWaiting(o) && !isUber(o) && validPhone(o.phone)? `<a class="tel-link" href="${escapeHtml(trackWaHref(o))}" target="_blank" rel="noopener" title="Müşteriye takip linkini WhatsApp'tan gönder">🔗 Takip linki</a>`:''}</div>`:''}
           <div class="num" style="margin-top:4px;">${fmtMoney(o.total, state.settings.currency)}${isWaiting(o)? `<span class="wait-badge ${waitClass(o.createdAt)}" data-since="${o.createdAt}">⏱ ${waitText(o.createdAt)}</span>`:''}</div>
+          ${uberIndirimHtml(o)}
           ${o.coupon? `<div class="adm-coupon">🎟️ ${escapeHtml(o.coupon.code||'')} · −${fmtPrice(o.discount||0)}${o.subtotal? ` <span style="font-weight:600;opacity:.8;">(ara toplam ${fmtPrice(o.subtotal)})</span>`:''}</div>`:''}
         </div>
         <div class="ord-side">
