@@ -3017,6 +3017,51 @@ function renderSetupError(msg){
     </div>`;
 }
 
+/* ============================= PENCERE AÇIKKEN ARKA SAYFA SABİT =============================
+   iPhone'da içi kaymayan (kısa) bir pencerede parmak hareketi arkadaki menüye geçiyordu; overflow:hidden orada yetmiyor.
+   Hareket yalnızca pencerenin içinde o yöne kayabilecek bir yer varsa serbest, yoksa durdurulur.
+   menuyuTut / menuyuBirak: pencere kapanınca menü açıldığı yerde durur. */
+const YAZI_ALANI = 'textarea,select,input:not([type=checkbox]):not([type=radio]):not([type=button])';
+function arkaKaymaz(kok){
+  let x0 = 0, y0 = 0;
+  const kayan = (el, yatay)=>{ const s = getComputedStyle(el)[yatay ? 'overflowX' : 'overflowY'];
+    return (s==='auto' || s==='scroll' || el.tagName==='TEXTAREA') && (yatay ? el.scrollWidth - el.clientWidth : el.scrollHeight - el.clientHeight) > 1; };
+  // parmak / tekerlek yönünde (ix, iy: içeriğin gideceği yön) pencerenin içinde kayacak yer var mı
+  const yerVar = (el, ix, iy)=>{
+    const yatay = Math.abs(ix) > Math.abs(iy);
+    for(; el && el!==kok.parentNode; el = el.parentNode){
+      if(el.nodeType!==1) continue;
+      if(yatay && kayan(el, true)) return true;
+      if(kayan(el, false) && (iy===0 || (iy>0 ? el.scrollHeight - el.clientHeight - el.scrollTop > 1 : el.scrollTop > 0))) return true;
+    }
+    return false;
+  };
+  // klavye açıkken ya da sayfa büyütülmüşken ekranın görünmeyen kısmına kaydırılabilsin (düğmeler klavyenin altında kalmasın)
+  const gorunmeyenVar = (ix, iy)=>{
+    const g = window.visualViewport, perde = kok.firstElementChild && kok.id==='modal-root' ? kok.firstElementChild : kok; if(!g) return false;
+    const k = perde.getBoundingClientRect(), buyuk = g.scale > 1.01, a = document.activeElement;
+    if(!buyuk && !(a && a.matches(YAZI_ALANI) && k.height - g.height > 120)) return false;
+    if(Math.abs(ix) > Math.abs(iy)) return buyuk;
+    return iy>0 ? k.height - g.offsetTop - g.height > 1 : g.offsetTop > 1;
+  };
+  kok.addEventListener('touchstart', e=>{ x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive:true });
+  kok.addEventListener('touchmove', e=>{
+    if(e.defaultPrevented || !e.cancelable) return;
+    if(e.touches.length>1 && kok.id!=='modal-root') return;               // iki parmakla büyütme (uzun metinler)
+    const ix = x0 - e.touches[0].clientX, iy = y0 - e.touches[0].clientY, t = e.target;
+    if(!ix && !iy) return;
+    if(t.type==='range' || (t===document.activeElement && Math.abs(ix) > Math.abs(iy) && t.matches(YAZI_ALANI))) return;   // yazının içinde imleç
+    if(!yerVar(t, ix, iy) && !gorunmeyenVar(ix, iy)) e.preventDefault();
+  }, { passive:false });
+  kok.addEventListener('wheel', e=>{ if(!e.ctrlKey && e.cancelable && !yerVar(e.target, e.deltaX, e.deltaY)) e.preventDefault(); }, { passive:false });
+}
+let menuYeri = null;
+function pencereAcik(){ return !!document.querySelector('#modal-overlay:not(.closing), #qr-ov:not(.out), #aydinlatma'); }
+function yerineKoy(y){ if(Math.abs(window.scrollY - y) > 1) window.scrollTo({ top:y, behavior:'instant' }); }
+function menuyuTut(){ if(menuYeri===null || !pencereAcik()) menuYeri = window.scrollY; }
+function menuyuBirak(){ if(menuYeri===null || pencereAcik()) return; const y = menuYeri; menuYeri = null; yerineKoy(y); }
+arkaKaymaz(document.getElementById('modal-root'));
+
 /* ============================= MODAL / SHEET ============================= */
 let modalToken = 0;
 function syncChecks(root){ (root||document).querySelectorAll('.pay-opt, .rb-opt').forEach(l=>{ const i = l.querySelector('input'); if(i) l.classList.toggle('on', i.checked); }); }
@@ -3027,11 +3072,12 @@ function guardBack(){ if(view!=='menu' || backGuard) return; try{ history.pushSt
 window.addEventListener('popstate', ()=>{
   if(!backGuard || location.hash) return;
   backGuard = false;
+  if(menuYeri!==null){ const y = menuYeri; requestAnimationFrame(()=>yerineKoy(y)); }   // geri hareketinde tarayıcı sayfayı eski yerine atmasın
   if(closeAydinlatma()){ if(document.getElementById('modal-overlay')) guardBack(); return; }
   if(view==='menu' && document.getElementById('modal-overlay')) closeModal(); else history.back();
 });
 function openModal(title, bodyHtml, footHtml, cls){
-  guardBack();
+  guardBack(); menuyuTut();
   modalToken++; modalOnClose = null;
   const root = document.getElementById('modal-root');
   root.innerHTML = `<div class="overlay" id="modal-overlay"><div class="dialog ${cls||''}" role="dialog" aria-modal="true" aria-label="${escapeHtml(title)}">
@@ -3121,7 +3167,7 @@ function closeModal(ms){
   if(ov.classList.contains('closing')) return;          // ikinci kez kapatma animasyonu bozmasın
   const token = ++modalToken;
   const wait = typeof ms==='number' ? ms : 330;          // kapanış animasyonu bitmeden silinmesin
-  ov.classList.add('closing');
+  ov.classList.add('closing'); menuyuBirak();
   setTimeout(()=>{ if(token===modalToken){ root.innerHTML=''; if(ordersUiDirty){ ordersUiDirty = false; try{ refreshAdminOrdersUI(); }catch(e){} } } }, wait);
   const cb = modalOnClose; modalOnClose = null; if(cb) setTimeout(cb, wait + 20);
 }
@@ -3315,11 +3361,11 @@ function openSiteQR(){
       <p class="qr-note">Arkadaşın telefon kamerasıyla okutup siteye hemen girebilir.</p>
       <button type="button" class="btn btn-primary btn-block" id="qr-close">Kapat</button>
     </div>`;
-  document.body.appendChild(ov);
+  menuyuTut(); document.body.appendChild(ov); arkaKaymaz(ov);
   const card = ov.querySelector('.qr-card');
   requestAnimationFrame(()=>ov.classList.add('in'));
   let closed = false;
-  const close = ()=>{ if(closed) return; closed = true; document.removeEventListener('keydown', esc); ov.classList.remove('in'); ov.classList.add('out'); card.style.transform = ''; setTimeout(()=>ov.remove(), 260); };
+  const close = ()=>{ if(closed) return; closed = true; document.removeEventListener('keydown', esc); ov.classList.remove('in'); ov.classList.add('out'); menuyuBirak(); card.style.transform = ''; setTimeout(()=>ov.remove(), 260); };
   const esc = e=>{ if(e.key==='Escape') close(); };
   document.addEventListener('keydown', esc);
   ov.addEventListener('click', e=>{ if(e.target===ov) close(); });
@@ -4984,11 +5030,11 @@ function openAydinlatma(tur){
   el.innerHTML = `<div class="am" role="dialog" aria-modal="true" aria-labelledby="am-baslik"><div class="am-ust"><h3 id="am-baslik">${kv ? 'Kişisel Verilerin Korunması (KVKK) Politikası' : 'Kişisel Verilerin Korunması Aydınlatma Metni'}</h3><button type="button" class="icon-btn" data-am-kapat aria-label="Kapat">${ICONS.close}</button></div>
     <div class="am-ic">${kv ? kvkkPolitikaHtml() : kvkkTextHtml()}</div><div class="am-alt"><button type="button" class="btn btn-primary btn-block" data-am-kapat>Tamam</button></div></div>`;
   el.addEventListener('click', e=>{ if(e.target===el || e.target.closest('[data-am-kapat]')) closeAydinlatma(); });
-  document.body.appendChild(el); el.querySelector('[data-am-kapat]').focus({ preventScroll:true });
+  menuyuTut(); document.body.appendChild(el); arkaKaymaz(el); el.querySelector('[data-am-kapat]').focus({ preventScroll:true });
 }
 function closeAydinlatma(){
   const el = document.getElementById('aydinlatma'); if(!el) return false;
-  el.remove(); if(amOdak && amOdak.isConnected) amOdak.focus({ preventScroll:true }); amOdak = null; return true;
+  el.remove(); if(amOdak && amOdak.isConnected) amOdak.focus({ preventScroll:true }); amOdak = null; menuyuBirak(); return true;
 }
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && closeAydinlatma()) e.stopImmediatePropagation(); }, true);
 document.addEventListener('click', e=>{ if(e.target.closest && e.target.closest('[data-metin]')){ e.preventDefault(); openAydinlatma(e.target.closest('[data-metin]').dataset.metin); } });
