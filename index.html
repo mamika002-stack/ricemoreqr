@@ -2470,8 +2470,12 @@ function readyMissing(it){          // tükenen / silinen malzeme varsa adını 
 function readyPrice(it){ const p = readyPreset(it); return it.price + bowlExtras(p.garnish.length, p.meze.length, p.sauce.length).extra; }
 function itemShowPrice(it){ return isReady(it) ? readyPrice(it) : it.price; }
 /* Boy: ürünün "Büyük Boy Fiyatı" (bigPrice) normal fiyatından yüksekse Orta / Büyük seçeneği çıkar */
-function hasSize(it){ return !!it && Number(it.bigPrice) > Number(it.price); }
-function sizeExtra(it, size){ return size==='Büyük' && hasSize(it) ? Math.round((Number(it.bigPrice) - Number(it.price))*100)/100 : 0; }
+function bundleSizePart(it){ return isBundle(it) ? bundleParts(it).find(p=>!isDaily(p) && hasSize(p)) : null; }   // menüde boyu değişen ürün: bowl ya da pilav
+function hasSize(it){ return isBundle(it) ? !!bundleSizePart(it) : !!it && Number(it.bigPrice) > Number(it.price); }
+function sizeExtra(it, size){            // menünün Büyük farkı = içindeki ürünün farkı (panelde ayrıca fiyat girilmez)
+  if(size!=='Büyük' || !hasSize(it)) return 0;
+  return isBundle(it) ? sizeExtra(bundleSizePart(it), size) : Math.round((Number(it.bigPrice) - Number(it.price))*100)/100;
+}
 function readyCatId(){              // "Hazır Bowl'lar" kategorisi (yoksa en üste oluşturur)
   let c = state.categories.find(x=>/haz[ıi]r bowl/i.test(x.name||''));
   if(!c){ c = { id: uid('cat'), name: READY_CAT_NAME, order: state.categories.reduce((m,x)=>Math.min(m, Number(x.order)||0), 0) - 1 }; state.categories.push(c); }
@@ -3514,11 +3518,12 @@ function ctlHtml(it){
   if(isBundle(it)){
     const n = qtyInCart(it.id), cust = bundleHasCustom(it);
     if(bundleMissing(it)) return `<button type="button" class="pick-btn" disabled aria-label="Tükendi">Tükendi</button>`;
-    return `<button type="button" class="pick-btn ready-add" data-bundle="${escapeHtml(it.id)}" aria-label="${escapeHtml(it.name)} ${cust?'seç':'sepete ekle'}">${n? `<span class="pb-n">${n}</span>`:''}${cust? 'Seç '+ICONS.arrow : 'Ekle '+ICONS.plus}</button>`;
+    return `<button type="button" class="pick-btn ready-add" data-${!cust && hasSize(it)? 'detail' : 'bundle'}="${escapeHtml(it.id)}" aria-label="${escapeHtml(it.name)} ${cust?'seç':'sepete ekle'}">${n? `<span class="pb-n">${n}</span>`:''}${cust? 'Seç '+ICONS.arrow : 'Ekle '+ICONS.plus}</button>`;
   }
   if(isReady(it)){
     const n = qtyInCart(it.id);
     if(readyMissing(it)) return `<button type="button" class="pick-btn" data-ready-edit="${escapeHtml(it.id)}" aria-label="${escapeHtml(it.name)} malzemelerini değiştir">Değiştir ${ICONS.arrow}</button>`;
+    if(hasSize(it)) return `<button type="button" class="pick-btn" data-detail="${escapeHtml(it.id)}" aria-label="${escapeHtml(it.name)} boy seç">${n? `<span class="pb-n">${n}</span>`:''}Seç ${ICONS.arrow}</button>`;
     return `<button type="button" class="pick-btn ready-add" data-ready-add="${escapeHtml(it.id)}" aria-label="${escapeHtml(it.name)} sepete ekle">${n? `<span class="pb-n">${n}</span>`:''}Ekle ${ICONS.plus}</button>`;
   }
   if(isBowl(it)){
@@ -3562,7 +3567,7 @@ function rowCard(it, i){
       ${tag? `<span class="ys-tag">${tag}</span>` : ''}
       <h3 class="item-name">${escapeHtml(it.name)}</h3>
       ${desc? `<p class="item-desc">${escapeHtml(desc)}</p>`:''}
-      <div class="ys-pr"><b class="price num">${fmtPrice(p)}</b>${old? `<s class="num">${fmtPrice(old)}</s>`:''}${hasSize(it)? `<span class="ys-sz num">Büyük ${fmtPrice(p + sizeExtra(it, 'Büyük'))}</span>`:''}${ready && !sold? `<button type="button" class="ys-edit" data-ready-edit="${id}">Değiştir</button>`:''}</div>
+      <div class="ys-pr"><b class="price num">${fmtPrice(p)}</b>${old? `<s class="num">${fmtPrice(old)}</s>`:''}${hasSize(it)? `<span class="ys-sz num">Büyük ${isBundle(it)? '+' + fmtPrice(sizeExtra(it, 'Büyük')) : fmtPrice(p + sizeExtra(it, 'Büyük'))}</span>`:''}${ready && !sold? `<button type="button" class="ys-edit" data-ready-edit="${id}">Değiştir</button>`:''}</div>
     </div>
     <div class="ys-media">
       ${it.photoUrl? `<img src="${escapeHtml(it.photoUrl)}" alt="${escapeHtml(it.name)}" loading="lazy" decoding="async" onload="this.classList.add('ok')">` : `<div class="ph">${ICONS.bowl}</div>`}
@@ -3575,10 +3580,10 @@ function rowCard(it, i){
 function ctlCompact(it){
   const id = escapeHtml(it.id), n = qtyInCart(it.id), badge = n? `<span class="cc-n">${n}</span>` : '';
   if(it.available===false || (isBundle(it) && bundleMissing(it))) return `<span class="cc-sold">Tükendi</span>`;
-  if(isBundle(it)) return `<button type="button" class="cc-btn" data-bundle="${id}" aria-label="${escapeHtml(it.name)} ${bundleHasCustom(it)?'seç':'sepete ekle'}">${badge}${bundleHasCustom(it)? ICONS.arrow : ICONS.plus}</button>`;
+  if(isBundle(it)) return `<button type="button" class="cc-btn" data-${!bundleHasCustom(it) && hasSize(it)? 'detail' : 'bundle'}="${id}" aria-label="${escapeHtml(it.name)} ${bundleHasCustom(it)?'seç':'sepete ekle'}">${badge}${bundleHasCustom(it)? ICONS.arrow : ICONS.plus}</button>`;
   if(isReady(it)) return readyMissing(it)
     ? `<button type="button" class="cc-btn alt" data-ready-edit="${id}" aria-label="${escapeHtml(it.name)} malzemelerini değiştir">${badge}${ICONS.edit}</button>`
-    : `<button type="button" class="cc-btn" data-ready-add="${id}" aria-label="${escapeHtml(it.name)} sepete ekle">${badge}${ICONS.plus}</button>`;
+    : `<button type="button" class="cc-btn" data-${hasSize(it)? 'detail' : 'ready-add'}="${id}" aria-label="${escapeHtml(it.name)} ${hasSize(it)? 'boy seç' : 'sepete ekle'}">${badge}${ICONS.plus}</button>`;
   if(hasBuilder(it)) return `<button type="button" class="cc-btn" data-${isPilav(it)?'pilav':'bowl'}="${id}" aria-label="${escapeHtml(it.name)} seç">${badge}${ICONS.plus}</button>`;
   if(hasSize(it) || asksRice(it)) return `<button type="button" class="cc-btn" data-detail="${id}" aria-label="${escapeHtml(it.name)} seç">${badge}${ICONS.plus}</button>`;
   return `<button type="button" class="cc-btn" data-cart-add="${id}" aria-label="${escapeHtml(it.name)} sepete ekle">${badge}${ICONS.plus}</button>`;
@@ -3637,7 +3642,7 @@ function openQuickOrder(){
       const now = Math.round(ok.reduce((t,[k,c])=>{ const it = state.items.find(x=>x.id===lineItemId(k,c)); return t + c.qty * ((it? it.price : 0) + (c.options? Number(c.options.extra)||0 : c.bundle? Number(c.bundle.extra)||0 : 0) + sizeExtra(it, c.size)); }, 0)*100)/100;
       return `<div class="qo-card ${ok.length? '' : 'off'}">
         <div class="qo-top"><b>${ago(h.at)}</b><span class="num">${ok.length? fmtPrice(now) : 'Şu an alınamıyor'}</span></div>
-        <div class="qo-lines">${lines.map(([k,c])=>{ const gone = !ok.some(([k2])=>k2===k); return `<div class="${gone?'gone':''}"><b>${c.qty}×</b> ${escapeHtml(c.name)}${lineText(c)? `<small>${escapeHtml(lineText(c))}</small>`:''}${gone? '<em>tükendi</em>':''}</div>`; }).join('')}</div>
+        <div class="qo-lines">${lines.map(([k,c])=>{ const gone = !ok.some(([k2])=>k2===k); return `<div class="${gone?'gone':''}"><b>${c.qty}×</b> ${escapeHtml(c.name + (c.size? ' · ' + c.size : ''))}${lineText(c)? `<small>${escapeHtml(lineText(c))}</small>`:''}${gone? '<em>tükendi</em>':''}</div>`; }).join('')}</div>
         <button type="button" class="btn btn-primary btn-block" data-qo="${i}" ${ok.length? '' : 'disabled'}>Aynısını sepete ekle</button>
       </div>`; }).join('')}</div>`
     : `<div class="ord-empty"><b>Henüz siparişin yok.</b><br>İlk siparişinden sonra burada görünür; bir dahakine tek dokunuşla aynısını verebilirsin.</div>`;
@@ -3781,7 +3786,10 @@ function renderDetail(){
   if(!it){ closeModal(); showToast('Bu ürün artık menüde yok'); return; }
   const sold = it.available===false, bowl = isBowl(it), pt = itemPartner(it);
   const miss = isReady(it) ? readyMissing(it) : isBundle(it) ? bundleMissing(it) : '', old = isBundle(it) && bundleRegular(it) > it.price ? bundleRegular(it) : 0;
-  const secim = !sold && !isBundle(it) && (isReady(it) || !hasBuilder(it));
+  const secim = !sold && (isBundle(it) ? !miss : isReady(it) || !hasBuilder(it));
+  // boy seçimi fotoğrafın hemen altında: müşteri kaydırmadan görsün; içindekiler ondan sonra
+  const alt = (isBundle(it)? chipList('Menüde', bundleNames(it)) : isReady(it)? chipList('İçindekiler', readyChips(it)) : '')
+    + (isReady(it) && !sold? '<button type="button" class="btn btn-block ready-custom" id="dt-ready-edit">Malzemeleri değiştir</button>' : '');
   root.innerHTML = `
     <div class="dt-media">
       ${it.photoUrl? `<img src="${escapeHtml(it.photoUrl)}" alt="${escapeHtml(it.name)}">` : `<div class="ph">${ICONS.bowl}</div>`}
@@ -3791,12 +3799,10 @@ function renderDetail(){
       <h2 class="dt-name">${escapeHtml(it.name)}</h2>
       <div class="ys-pr"><span class="dt-price num">${fmtPrice(itemShowPrice(it))}</span>${old? `<s class="num">${fmtPrice(old)}</s>` : ''}</div>
       ${plainDesc(it)? `<p class="dt-desc">${escapeHtml(plainDesc(it))}</p>` : ''}
-      ${isBundle(it)? chipList('Menüde', bundleNames(it)) : isReady(it)? chipList('İçindekiler', readyChips(it)) : ''}
       ${pt? `<p class="dt-desc">${escapeHtml(pt.name)} hazırlar, siparişinle birlikte gelir.</p>` : ''}
       ${sold? '<div class="dt-note off">Şu an tükendi.</div>' : miss? `<div class="dt-note off">${escapeHtml(miss)} şu an tükendi.${isReady(it)? ' Malzemeleri değiştirip sipariş verebilirsin.' : ''}</div>` : ''}
-      ${isReady(it) && !sold? '<button type="button" class="btn btn-block ready-custom" id="dt-ready-edit">Malzemeleri değiştir</button>' : ''}
     </div>
-    ${secim && (hasSize(it) || asksRice(it))? `<div class="dt-opts">${hasSize(it)? sizeGroupHtml(it, detailSel.size, 'dt-size') : ''}${!isReady(it) && asksRice(it)? riceGroupHtml(detailSel.riceId, 'dt-rice') : ''}</div>` : ''}`;
+    ${secim && (hasSize(it) || asksRice(it))? `<div class="dt-opts">${hasSize(it)? sizeGroupHtml(it, detailSel.size, 'dt-size') : ''}${!isReady(it) && !isBundle(it) && asksRice(it)? riceGroupHtml(detailSel.riceId, 'dt-rice') : ''}</div>` : ''}${alt? `<div class="dt-body dt-alt">${alt}</div>` : ''}`;
   const re = document.getElementById('dt-ready-edit');
   if(re) re.addEventListener('click', ()=>{ const q = detailSel.qty, z = detailSel.size; closeModal(); detailSel = null; setTimeout(()=>openReadyCustomize(it.id, q, z), 230); });
   renderDetailFoot();
@@ -3810,13 +3816,13 @@ function renderDetailFoot(){
   const b = document.getElementById('dt-add'), l = document.getElementById('dt-add-label'), t = document.getElementById('dt-total');
   if(b) b.disabled = off;
   if(l) l.textContent = sold ? 'Tükendi' : isBundle(it) ? (off ? 'Şu an alınamıyor' : bundleHasCustom(it) ? 'Devam et' : 'Sepete ekle') : isReady(it) ? (off ? 'Önce malzemeyi değiştir' : 'Sepete ekle') : bowl || isPilav(it) ? 'Seçmeye başla' : 'Sepete ekle';
-  if(t) t.textContent = off ? '' : fmtPrice((itemShowPrice(it) + ((hasBuilder(it) && !isReady(it)) || isBundle(it) ? 0 : sizeExtra(it, detailSel.size))) * detailSel.qty);
+  if(t) t.textContent = off ? '' : fmtPrice((itemShowPrice(it) + (hasBuilder(it) && !isReady(it) && !isBundle(it) ? 0 : sizeExtra(it, detailSel.size))) * detailSel.qty);
 }
 function detailAdd(){
   const it = state.items.find(x=>x.id===detailSel.itemId);
   if(!isOrderable(it)){ showToast('Bu ürün şu an tükendi'); renderDetail(); return; }
   const qty = detailSel.qty;
-  if(isBundle(it)){ closeModal(); detailSel = null; setTimeout(()=>openBundle(it.id, qty), 230); return; }   // menü → (varsa) özelleştirme adımları
+  if(isBundle(it)){ const z = detailSel.size; closeModal(); detailSel = null; setTimeout(()=>openBundle(it.id, qty, null, z), 230); return; }   // menü → (varsa) özelleştirme adımları
   if(isReady(it)){ if(addReadyBowl(it.id, qty, detailSel.size)){ closeModal(); detailSel = null; } return; }   // hazır bowl → seçili malzemelerle direkt sepete
   if(isBowl(it)){ closeModal(); setTimeout(()=>openBowlModal(it.id, qty), 230); return; }   // Bowl → seçim adımları
   if(isPilav(it)){ closeModal(); setTimeout(()=>openBowlModal(it.id, qty, 'pilav'), 230); return; }   // Tavuk Pilav → tavuk + sos
@@ -3859,18 +3865,19 @@ function optsBad(o){                  // seçeneklerde tükenen / silinen malzem
   [['garnish','garnishIds'],['meze','mezeIds'],['sauce','sauceIds']].forEach(([g,k])=>toList(o[k]).forEach(id=>{ const x = optById(g,id); if(!x || x.available===false) bad.push(x? x.name : 'malzeme'); }));
   return bad;
 }
+function partName(p){ return p.name + (p.size==='Büyük' ? ' · Büyük' : ''); }   // menüdeki hangi ürün Büyük: mutfak karıştırmasın
 function bundleLineText(c){            // sepet / takip satırı için alt kalemler
-  return toList(c.bundle && c.bundle.parts).map(p=>({ name:p.name, opts: p.options ? optsText(p.options) : '', box: p.options && p.options.customName || '' }));
+  return toList(c.bundle && c.bundle.parts).map(p=>({ name:partName(p), opts: p.options ? optsText(p.options) : '', box: p.options && p.options.customName || '' }));
 }
 
-var bundleFlow = null;   // { id, qty, parts:[{itemId,name,options?,delta?}], steps:[index], idx, onDone }
-function openBundle(itemId, qty, onDone){
+var bundleFlow = null;   // { id, qty, size, parts:[{itemId,name,options?,delta?}], steps:[index], idx, onDone }
+function openBundle(itemId, qty, onDone, size){
   const it = state.items.find(x=>x.id===itemId);
   const fail = msg=>{ showToast(msg); if(onDone) onDone(); };
   if(!isOrderable(it) || !isBundle(it)) return fail('Bu menü şu an mevcut değil');
   const miss = bundleMissing(it); if(miss) return fail(miss + ' şu an tükendi — bu menü geçici olarak alınamıyor');
   const parts = bundleParts(it).map(p=>({ itemId:p.id, name:p.name }));
-  bundleFlow = { id:it.id, qty: Math.max(1, qty||1), parts, steps: parts.map((p,i)=>i).filter(i=>isCustomizable(state.items.find(x=>x.id===parts[i].itemId))), idx:-1, onDone };
+  bundleFlow = { id:it.id, qty: Math.max(1, qty||1), size: size==='Büyük' ? size : 'Orta', parts, steps: parts.map((p,i)=>i).filter(i=>isCustomizable(state.items.find(x=>x.id===parts[i].itemId))), idx:-1, onDone };
   bundleNext();
 }
 function bundleNext(){
@@ -3904,12 +3911,13 @@ function bundleFinish(){
   const it = state.items.find(x=>x.id===F.id);
   if(!it){ showToast('Bu menü artık mevcut değil'); if(F.onDone) F.onDone(); return; }
   const extra = Math.round(F.parts.reduce((t,p)=>t + (p.delta||0), 0)*100)/100;
-  const parts = F.parts.map(p=> p.options ? { itemId:p.itemId, name:p.name, options:p.options } : { itemId:p.itemId, name:p.name });
-  const key = it.id + '|B|' + parts.map(p=> p.options ? lineKey(p.itemId, p.options) : p.itemId).join('+');
-  if(!cart[key]) cart[key] = { itemId: it.id, qty:0, price: it.price + extra, name: it.name, bundle:{ parts, extra } };
+  const size = hasSize(it) ? F.size : '', big = size==='Büyük' ? bundleSizePart(it).id : '';
+  const parts = F.parts.map(p=>({ itemId:p.itemId, name:p.name, ...(p.itemId===big? { size } : {}), ...(p.options? { options:p.options } : {}) }));
+  const key = it.id + '|B|' + parts.map(p=> p.options ? lineKey(p.itemId, p.options) : p.itemId).join('+') + (big? '|z:B' : '');
+  if(!cart[key]) cart[key] = { itemId: it.id, qty:0, price: it.price + extra + sizeExtra(it, size), name: it.name, ...(size? { size } : {}), bundle:{ parts, extra } };
   cart[key].qty += F.qty;
   saveCart(); updateItemControl(it.id); updateDock(true);
-  showToast('🍱 ' + (F.qty>1? F.qty + ' × ' : '') + it.name + ' sepete eklendi', 'success');
+  showToast('🍱 ' + (F.qty>1? F.qty + ' × ' : '') + it.name + (size? ' (' + size + ')' : '') + ' sepete eklendi', 'success');
   if(F.onDone) F.onDone();
 }
 function bundleAbort(msg){
@@ -3988,6 +3996,7 @@ function openBowlModal(itemId, initQty, mode, preset){
   });
   root.addEventListener('change', e=>{
     const inp = e.target; if(!bowlSel || !inp.name) return;
+    if(inp.name==='bundle-size'){ if(bundleFlow){ bundleFlow.size = inp.value; renderBowl(); } return; }   // menünün boyu
     if(inp.name==='bowl-size'){ bowlSel.size = inp.value; if(!bowlSel.baseId && bowlSel.mode!=='pilav') bowlSel.scrollTo = 'base'; else if(bowlSel.mode==='pilav' && !bowlSel.chickenId) bowlSel.scrollTo = 'chicken'; renderBowl(); return; }
     // akıllı akış: ilk seçimden sonra sıradaki adıma yumuşakça geç
     if(inp.name==='bowl-base' && !bowlSel.baseId && !isRiceBase(optById('base', inp.value))) bowlSel.scrollTo = 'chicken';
@@ -4083,9 +4092,9 @@ function renderBowl(){
     ${bF && bIt? `<div class="bd-banner"><div><b>${escapeHtml(bIt.name)}</b>${bundleFlow.steps.length>1? `, ${bundleFlow.idx+1}/${bundleFlow.steps.length}` : ''}</div></div>`:''}
     <div class="bowl-hero">
       ${it.photoUrl? `<img src="${escapeHtml(it.photoUrl)}" alt="">` : `<div class="ph">${ICONS.bowl}</div>`}
-      <div><h2 class="dt-name bw-name">${escapeHtml(it.name)}</h2>${isReady(it)? `<p>${escapeHtml(readyChips(it).join(', '))}</p>` : plainDesc(it)? `<p>${escapeHtml(plainDesc(it))}</p>`: pilav ? '<p>Tavuk çeşidini ve sosunu seç, gerisini biz hallederiz.</p>' : et ? '<p>Tabanını, etini ve garnitürlerini seç. Meze ve sos isteğe bağlı.</p>' : '<p>Tabanını, tavuğunu ve garnitürlerini seç. Meze ve sos isteğe bağlı.</p>'}<span class="price">${fmtPrice(it.price)}</span></div>
+      <div><h2 class="dt-name bw-name">${escapeHtml(it.name)}</h2>${isReady(it)? `<p>${escapeHtml(readyChips(it).join(', '))}</p>` : plainDesc(it)? `<p>${escapeHtml(plainDesc(it))}</p>`: pilav ? '<p>Tavuk çeşidini ve sosunu seç, gerisini biz hallederiz.</p>' : et ? '<p>Tabanını, etini ve garnitürlerini seç. Meze ve sos isteğe bağlı.</p>' : '<p>Tabanını, tavuğunu ve garnitürlerini seç. Meze ve sos isteğe bağlı.</p>'}<span class="price">${fmtPrice(bF && bIt? bIt.price : it.price)}</span></div>
     </div>
-    ${hasSize(it) && !bowlSel.bundle? sizeGroupHtml(it, bowlSel.size, 'bowl-size') : ''}
+    ${bF && bIt ? (bundleFlow.idx===0 && hasSize(bIt)? sizeGroupHtml(bIt, bundleFlow.size, 'bundle-size') : '') : hasSize(it)? sizeGroupHtml(it, bowlSel.size, 'bowl-size') : ''}
     ${pr? riceGroupHtml(bowlSel.riceId, 'bowl-rice', 1) : ''}
     ${pilav? '' : `<div class="opt-step" data-step="base">
       <div class="opt-title"><span class="opt-num">1</span><div><h4>Tabanını Seç</h4><small>Tek seçim</small></div>
@@ -4155,7 +4164,7 @@ function renderBowlFoot(){
     if(st) st.style.display = 'none';
     let base = 0; if(isReady(it)){ const pr = readyPreset(it); base = bowlExtras(pr.garnish.length, pr.meze.length, pr.sauce.length).extra; }
     const d = Math.max(0, bowlExtras(bowlSel.garnish.length, bowlSel.meze.length, bowlSel.sauce.length).extra - base);
-    if(t) t.textContent = fmtPrice(((bit? bit.price : 0) + bundleExtraSoFar(bowlSel.bundle.pi) + d) * F.qty);
+    if(t) t.textContent = fmtPrice(((bit? bit.price + sizeExtra(bit, F.size) : 0) + bundleExtraSoFar(bowlSel.bundle.pi) + d) * F.qty);
     const l2 = document.getElementById('bowl-add-label');
     if(l2 && ready){ l2.textContent = view==='menu' ? (F.idx < F.steps.length-1 ? 'Devam et' : 'Sepete ekle') : F.idx < F.steps.length-1 ? 'Devam › (' + (F.idx+1) + '/' + F.steps.length + ')' : 'Menüyü Sepete Ekle'; return; }
   }
@@ -4304,9 +4313,9 @@ function renderBowlPanel(){
       <small>Menüde: ${escapeHtml(bundleNames(bIt).join(' + '))}</small></div></div>`:''}
     <div class="bowl-hero">
       ${it.photoUrl? `<img src="${escapeHtml(it.photoUrl)}" alt="">` : `<div class="ph">${ICONS.bowl}</div>`}
-      <div><h2 class="dt-name bw-name">${escapeHtml(it.name)}</h2>${isReady(it)? `<p>${escapeHtml(readyDescText(it))}. <b style="color:var(--gold-2);">İstersen değiştirebilirsin</b> — aşağıdan istediğin malzemeyi ekle veya çıkar.</p>` : plainDesc(it)? `<p>${escapeHtml(plainDesc(it))}</p>`: pilav ? '<p>Tavuk çeşidini ve sosunu seç, gerisini biz hallederiz.</p>' : et ? '<p>Tabanını, etini ve garnitürlerini seç. Meze ve sos isteğe bağlı.</p>' : '<p>Tabanını, tavuğunu ve garnitürlerini seç. Meze ve sos isteğe bağlı.</p>'}<span class="price">${fmtPrice(it.price)}</span></div>
+      <div><h2 class="dt-name bw-name">${escapeHtml(it.name)}</h2>${isReady(it)? `<p>${escapeHtml(readyDescText(it))}. <b style="color:var(--gold-2);">İstersen değiştirebilirsin</b> — aşağıdan istediğin malzemeyi ekle veya çıkar.</p>` : plainDesc(it)? `<p>${escapeHtml(plainDesc(it))}</p>`: pilav ? '<p>Tavuk çeşidini ve sosunu seç, gerisini biz hallederiz.</p>' : et ? '<p>Tabanını, etini ve garnitürlerini seç. Meze ve sos isteğe bağlı.</p>' : '<p>Tabanını, tavuğunu ve garnitürlerini seç. Meze ve sos isteğe bağlı.</p>'}<span class="price">${fmtPrice(bF && bIt? bIt.price : it.price)}</span></div>
     </div>
-    ${hasSize(it) && !bowlSel.bundle? sizeGroupHtml(it, bowlSel.size, 'bowl-size') : ''}
+    ${bF && bIt ? (bundleFlow.idx===0 && hasSize(bIt)? sizeGroupHtml(bIt, bundleFlow.size, 'bundle-size') : '') : hasSize(it)? sizeGroupHtml(it, bowlSel.size, 'bowl-size') : ''}
     ${pr? riceGroupHtml(bowlSel.riceId, 'bowl-rice', 1) : ''}
     ${pilav? '' : `<div class="opt-step" data-step="base">
       <div class="opt-title"><span class="opt-num">1</span><div><h4>Tabanını Seç</h4><small>Tek seçim</small></div>
@@ -4382,7 +4391,7 @@ function addReadyBowl(itemId, qty, size, riceId){
   const r = buildBowlOptions(it, { mode:'bowl', baseId:p.baseId, riceId, chickenId:p.chickenId, garnish:p.garnish, meze:p.meze, sauce:p.sauce });
   if(r.error){ showToast(r.error); return false; }
   pushBowlLine(it, r, Math.max(1, qty||1), size);
-  showToast((qty>1? qty+' × ' : '') + it.name + ' sepete eklendi', 'success');
+  showToast((qty>1? qty+' × ' : '') + it.name + (hasSize(it)? (size==='Büyük'? ' (Büyük)' : ' (Orta)') : '') + ' sepete eklendi', 'success');
   return true;
 }
 
@@ -4815,7 +4824,7 @@ function renderCartLines(){
   box.innerHTML = lines.map(([id,c])=>{
     const it = state.items.find(x=>x.id===lineItemId(id,c));
     const thumb = it && it.photoUrl ? `<img class="cl-thumb" src="${escapeHtml(it.photoUrl)}" alt="">` : `<div class="cl-thumb">${ICONS.bowl}</div>`;
-    const alt = c.options ? optsLine(c.options) : c.bundle ? toList(c.bundle.parts).map(p=>p.name + (p.options? ' (' + optsLine(p.options) + ')' : '')).join(', ') : '';
+    const alt = c.options ? optsLine(c.options) : c.bundle ? toList(c.bundle.parts).map(p=>partName(p) + (p.options? ' (' + optsLine(p.options) + ')' : '')).join(', ') : '';
     const kutu = [c.options && c.options.customName, ...(c.bundle? toList(c.bundle.parts).map(p=>p.options && p.options.customName) : [])].filter(Boolean).join(', ');
     return `<div class="cart-line">${thumb}<div class="cl-orta">
         <div class="cl-name">${escapeHtml(c.name)}${[c.size, c.rice].filter(Boolean).map(t=>` <span class="cl-size">${escapeHtml(t)}</span>`).join('')}</div>
@@ -4877,7 +4886,7 @@ function orderItemsFrom(cartObj){
       if(c.options && c.options.customName) li.customName = cleanBoxName(c.options.customName);   // kutu üzerine yazılacak isim
       if(c.options) li.options = orderOpts(c.options);
       if(c.bundle){                                  // menü: alt kalemler (özelleştirilen bowl / pilav detaylarıyla)
-        li.bundle = toList(c.bundle.parts).map(pp=>{ const o = { name: pp.name }; if(pp.options){ o.options = orderOpts(pp.options); if(pp.options.customName) o.customName = cleanBoxName(pp.options.customName); } return o; });
+        li.bundle = toList(c.bundle.parts).map(pp=>{ const o = { name: partName(pp) }; if(pp.options){ o.options = orderOpts(pp.options); if(pp.options.customName) o.customName = cleanBoxName(pp.options.customName); } return o; });
         if(c.bundle.extra) li.bundleExtra = c.bundle.extra;
       }
       return li;
