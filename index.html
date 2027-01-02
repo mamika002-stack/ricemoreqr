@@ -2672,7 +2672,7 @@ function mapsLink(){
 }
 /* "11:00 - 22:00" biçimindeki saatten açık/kapalı durumu (gece yarısını geçen saatler dahil) */
 /* Tek günlük saat uzatması: panelde kayıtlı 11:00-18:00 yalnız o tarihte uzar, ertesi gün kendiliğinden eskiye döner */
-const OZEL_SAAT = { '2026-12-31':'11:00-22:00' };
+const OZEL_SAAT = { '2026-12-31':'11:00-22:00', '2027-01-04':'11:00-20:00' };
 function gunSaati(h){ return (/^\s*11[:.]00\s*[-–—]\s*18[:.]00\s*$/.test(String(h||'')) && OZEL_SAAT[istDay().date]) || h; }
 function openStatus(h){
   h = gunSaati(h);
