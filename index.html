@@ -7190,9 +7190,49 @@ function siteLoadCardHtml(){
   const lvl = mb < 0.8 ? 'ok' : mb < 2 ? 'mid' : 'bad';
   return `<div class="card load-card ${lvl}" id="load-card"><h3>📶 Site Yükü</h3>
     <p style="margin:0 0 6px;">Her müşteri menüyü açtığında <b>${mb<0.1? Math.round(b/1024)+' KB' : mb.toFixed(2).replace('.',',')+' MB'}</b> veri indiriyor.</p>
-    <p class="hint" style="margin:0 0 10px;">Firebase ücretsiz planı ayda 10 GB indirmeye izin verir: bu boyutla aylık yaklaşık <b>${visits.toLocaleString('tr-TR')}</b> menü açılışı. Ürün fotoğrafları bu yükün büyük kısmıdır.</p>
-    ${big? `<button type="button" class="btn btn-primary btn-sm" id="shrink-photos">📉 ${big} büyük fotoğrafı küçült</button><p class="hint" style="margin:8px 0 0;">Fotoğraflar telefonda aynı netlikte görünür, boyutları yaklaşık yarıya iner. Bir kez yapmanız yeterli.</p>` : '<p class="hint" style="margin:0;">✅ Fotoğraflar zaten optimize.</p>'}
+    <p class="hint" style="margin:0 0 10px;">Firebase ücretsiz planı ayda 10 GB indirmeye izin verir: bu boyutla aylık yaklaşık <b>${visits.toLocaleString('tr-TR')}</b> menü açılışı.${dbPhotos().length? ' Veritabanında duran ürün fotoğrafları bu yükün büyük kısmıdır.' : ''}</p>
+    ${big? `<button type="button" class="btn btn-primary btn-sm" id="shrink-photos">📉 ${big} büyük fotoğrafı küçült</button><p class="hint" style="margin:8px 0 0;">Fotoğraflar telefonda aynı netlikte görünür, boyutları yaklaşık yarıya iner. Bir kez yapmanız yeterli.</p>` : ''}
+    <div id="photo-move"></div>
   </div>`;
+}
+/* ---- Fotoğrafları veritabanından sitenin dosyalarına geçirme ----
+   foto/liste.json: ürün kimliği -> { dosya, eski }.  "eski" = dosyaya alınan veritabanı fotoğrafının özeti (SHA-256'nın ilk 12 hanesi).
+   Yalnızca veritabanındaki fotoğrafı hâlâ o özete uyan ürün dosyaya bağlanır; panelden sonradan değiştirilmiş fotoğrafa dokunulmaz. */
+async function photoHash(str){
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return [...new Uint8Array(h)].slice(0,6).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+const dbPhotos = () => state.items.filter(it=>typeof it.photoUrl==='string' && it.photoUrl.startsWith('data:'));
+async function movablePhotos(){
+  const list = dbPhotos(); if(!list.length) return [];
+  const r = await fetch('foto/liste.json?t=' + Date.now(), { cache:'no-store' }); if(!r.ok) return [];
+  const map = await r.json(), out = [];
+  for(const it of list){ const m = map[it.id];
+    if(m && /^foto\/[a-z0-9-]+\.jpg$/.test(m.dosya||'') && await photoHash(it.photoUrl)===m.eski) out.push({ id: it.id, was: it.photoUrl, dosya: m.dosya }); }
+  return out;
+}
+function photoFileOk(url){ return new Promise(res=>{ const im = new Image(); im.onload = ()=>res(im.naturalWidth>50); im.onerror = ()=>res(false); im.src = url; }); }
+async function paintPhotoMove(root){
+  const box = root.querySelector('#photo-move'); if(!box) return;
+  const n = dbPhotos().length;
+  if(!n){ box.innerHTML = '<p class="hint" style="margin:0;">✅ Bütün fotoğraflar sitenin dosyalarında, veritabanından inmiyor.</p>'; return; }
+  box.innerHTML = `<p class="hint" style="margin:0;">${n} fotoğraf veritabanında duruyor ve her menü açılışında yeniden iniyor.</p>`;
+  let list = []; try{ list = await movablePhotos(); }catch(e){}
+  if(!list.length || !box.isConnected) return;
+  const sb = root.querySelector('#shrink-photos'); if(sb){ const h = sb.nextElementSibling; sb.remove(); if(h) h.remove(); }   // önce dosyaya geçsin: küçültülen fotoğraf listedekiyle eşleşmez
+  box.innerHTML += `<button type="button" class="btn btn-primary btn-sm" id="photo-move-btn" style="margin-top:8px;">🖼️ ${list.length} fotoğrafı site dosyalarına geçir</button><p class="hint" style="margin:8px 0 0;">Görünüş aynı kalır. Fiyat, isim ve stok değişmez.</p>`;
+  box.querySelector('#photo-move-btn').addEventListener('click', e=>movePhotosToFiles(e.currentTarget));
+}
+async function movePhotosToFiles(btn){
+  btn.disabled = true; btn.textContent = 'Geçiriliyor…';
+  let done = 0, skip = 0;
+  try{
+    const ok = [];
+    for(const m of await movablePhotos()){ if(await photoFileOk(m.dosya)) ok.push(m); else skip++; }
+    ok.forEach(m=>{ const it = state.items.find(x=>x.id===m.id); if(it && it.photoUrl===m.was){ it.photoUrl = m.dosya; done++; } });
+    if(done) saveItemsNow();
+  }catch(e){ showToast('Fotoğraflar geçirilemedi: ' + e.message); render(); return; }
+  showToast(`${done} fotoğraf site dosyalarına geçti` + (skip? ` · ${skip} dosya açılamadı, yerinde kaldı` : ''), done? 'success' : undefined); render();
 }
 function shrinkDataUrl(url, maxW, q){
   return new Promise((res, rej)=>{ const img = new Image(); img.onload = ()=>{
@@ -7292,6 +7332,7 @@ function renderAdminSettings(root){
   `;
   bindDayOffCard(root);
   { const sb = root.querySelector('#shrink-photos'); if(sb) sb.addEventListener('click', ()=>shrinkAllPhotos(sb)); }
+  paintPhotoMove(root);
   const brandSave = (key, val, msg)=>{
     s[key] = val || null;
     if(fbRef) fbRef.child('settings').child(key).set(val || null).then(()=>showToast(msg, 'success')).catch(e=>showToast('Kaydetme hatası: '+e.message));
